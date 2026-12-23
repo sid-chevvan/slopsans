@@ -22,7 +22,9 @@ jobs:
         run: |
           version=$(node -p "require('./playground/package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"   # manual run: rebuild and refresh this version's files
+          elif git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
             echo "release=false" >> "$GITHUB_OUTPUT"; echo "v$version already released"
           else
             echo "release=true" >> "$GITHUB_OUTPUT"
@@ -68,8 +70,19 @@ jobs:
           Copy-Item editor "SlopSans\editor" -Recurse
           Copy-Item NOTICE.md, LICENSE, dist\OFL.txt, dist\EcoGPT-LICENSE.txt, dist\ThirdPartyNotices.txt SlopSans\
           Compress-Archive SlopSans\* "SlopSans-windows-v${{ needs.version.outputs.version }}.zip"
+      - name: Build the setup program
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DAppVersion=${{ needs.version.outputs.version }}" "/DSourceDir=$PWD\SlopSans" "/O$PWD" desktop\installer.iss
+          if ($LASTEXITCODE) { throw 'Installer build failed' }
       - uses: actions/upload-artifact@v4
-        with: { name: windows, path: SlopSans-windows-*.zip, retention-days: 1 }
+        with:
+          name: windows
+          path: |
+            SlopSans-windows-*.zip
+            SlopSans-Setup-*.exe
+          retention-days: 1
 
   publish:
     needs: [version, web, windows]
@@ -83,4 +96,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="v${{ needs.version.outputs.version }}"
-          gh release create "$v" assets/*.zip --target "$GITHUB_SHA" --title "Slop Sans $v" --generate-notes
+          if gh release view "$v" >/dev/null 2>&1; then
+            gh release upload "$v" assets/* --clobber
+          else
+            gh release create "$v" assets/* --target "$GITHUB_SHA" --title "Slop Sans $v" --generate-notes
+          fi
