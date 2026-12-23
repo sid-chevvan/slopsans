@@ -2,7 +2,7 @@
 # (Microsoft.Web.WebView2.Core.dll, Microsoft.Web.WebView2.WinForms.dll, WebView2Loader.dll) in -Libs.
 param([Parameter(Mandatory)][string]$Libs, [Parameter(Mandatory)][string]$Out)
 $ErrorActionPreference = 'Stop'
-Set-Location $PSScriptRoot
+Push-Location $PSScriptRoot
 New-Item -ItemType Directory -Force $Out | Out-Null
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 & $csc /nologo /t:winexe /platform:x64 /optimize+ /codepage:65001 /win32manifest:app.manifest /win32icon:Slop.ico `
@@ -11,3 +11,4 @@ $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if ($LASTEXITCODE) { throw 'Compile failed' }
 Copy-Item "$Libs\*.dll" $Out -Force
 Copy-Item WebView2-LICENSE.txt, WebView2-NOTICE.txt $Out -Force
+Pop-Location
