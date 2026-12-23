@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Extension } from '@tiptap/core';
+import Select from './Select';
 import { useEditorState } from '@tiptap/react';
 import {
+  AlignLeft,
+  Highlighter,
+  SquareCheckBig,
   Bold,
   Italic,
   Underline,
@@ -18,7 +22,7 @@ import {
   ChevronUp,
   X,
   RemoveFormatting,
-} from 'lucide-react';
+} from './Icons';
 import {
   search,
   SearchQuery,
@@ -94,6 +98,8 @@ const tools = [
   ['Bold', Bold, 'toggleBold', 'bold'],
   ['Italic', Italic, 'toggleItalic', 'italic'],
   ['Underline', Underline, 'toggleUnderline', 'underline'],
+  ['Highlight', Highlighter, 'toggleHighlight', 'highlight'],
+  ['To-do list', SquareCheckBig, 'toggleTaskList', 'taskList'],
   ['Strikethrough', Strikethrough, 'toggleStrike', 'strike'],
   ['Link', Link2, 'link', 'link'],
   ['Bullet list', List, 'toggleBulletList', 'bulletList'],
@@ -103,13 +109,14 @@ const tools = [
   ['Remove formatting', RemoveFormatting, 'clear'],
 ];
 
-export default function Toolbar({ editor }) {
+export default function Toolbar({ editor, tex, children }) {
   const [finding, setFinding] = useState(false);
   const active = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
       undo: e.can().undo(),
       redo: e.can().redo(),
+      aligned: !tex && ['center', 'right', 'justify'].includes(e.state.selection.$from.parent.attrs.textAlign),
       level: e.getAttributes('heading').level || 0,
       marks: tools.map(([, , , mark]) => !!mark && e.isActive(mark)),
     }),
@@ -173,24 +180,20 @@ export default function Toolbar({ editor }) {
         >
           <Redo2 />
         </button>
-        <select
-          aria-label="Text style"
-          value={active.level}
-          onChange={(e) => {
-            const chain = editor.chain().focus(),
-              level = Number(e.target.value);
+        {!tex && <Select label="Text style" value={active.level}
+          options={[{ value: 0, label: 'Paragraph' }, ...[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: 'Heading ' + n }))]}
+          onChange={(v) => {
+            const chain = editor.chain().focus(), level = Number(v);
             if (level) chain.setHeading({ level }).run();
             else chain.setParagraph().run();
-          }}
-        >
-          <option value="0">Paragraph</option>
-          {[1, 2, 3].map((n) => (
-            <option key={n} value={n}>
-              Heading {n}
-            </option>
-          ))}
-        </select>
-        {tools.map(([name, Icon, command], i) => (
+          }} />}
+        {active.aligned && (
+          <button aria-label="Align left" title="Align left (Ctrl+Shift+L)"
+            onClick={() => editor.chain().focus().setTextAlign('left').run()}>
+            <AlignLeft />
+          </button>
+        )}
+        {!tex && tools.map(([name, Icon, command], i) => (
           <button
             key={name}
             aria-label={name}
@@ -201,6 +204,9 @@ export default function Toolbar({ editor }) {
             <Icon />
           </button>
         ))}
+        {!tex && <button aria-label="All commands" title="All commands (Ctrl+/)"
+          onClick={() => editor.view.dom.dispatchEvent(new CustomEvent('all-commands'))}>/</button>}
+        {children}
         <button
           aria-label="Find and replace"
           title="Find and replace"

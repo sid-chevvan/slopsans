@@ -1,3 +1,7 @@
+> **This is a fork** of [context-dot-dev/slopsans](https://github.com/context-dot-dev/slopsans) with a Notion-style editor, a Windows desktop app,
+> spelling help, LaTeX support and an MCP server so AI agents can edit your drafts. See [NOTICE.md](NOTICE.md) for licensing.
+> Changes here are under the [MPL-2.0](LICENSE). Downloads are on the [Releases](../../releases) page. To release, change `version` in `playground/package.json` on `main`.
+
 # [![Slop Sans by Context.dev — a pen draws a red squiggle across an open book](docs/assets/slop-sans.png)](https://slopsans.vercel.app/)
 
 <p align="center">

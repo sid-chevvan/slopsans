@@ -1,0 +1,221 @@
+/* Motion and surfaces shared by the editor, panels and command menu. */
+:root {color-scheme:light dark}
+html:has(.workspace[data-theme=Night]) body {background:#1b1c1f}
+.workspace[data-theme=Night], .theme-flip [data-theme=Night] {
+  --page:#1b1c1f; --rail:#232428; --line:#34363b; --hover:#303136; --ink:#ededef;
+  --muted:#aaaeb7; --active:#27354d; --accent:#a6c6ff;
+}
+.workspace {--ease:cubic-bezier(.2,.75,.3,1);--radius:10px}
+.workspace ::selection {color:var(--ink);background:color-mix(in srgb, var(--accent) 26%, transparent)}
+.workspace .glyph,.glyph > div {display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0;pointer-events:none}
+.glyph svg {display:block}
+.library .page-row .fold:hover .glyph:first-child {display:none}
+.library .page-row .fold:hover .glyph.chevron svg {display:block}
+.library .page-row .fold .glyph.chevron {display:none}
+.library .page-row .fold:hover .glyph.chevron {display:inline-flex}
+.library .chevron svg {width:14px}
+.workspace :is(.library nav button,.organize button,.appearance,.folder,.search,.file-row,.toolbar button,.popup button,.popup a,.theme-toggle,.menu>button) {border-radius:var(--radius)}
+.library .appearance {border:0;padding-block:0;min-height:40px}
+.library nav {gap:3px}
+.library nav button:first-child {background:var(--active);color:var(--accent);font-weight:600}
+.workspace .library nav button:first-child:hover {background:color-mix(in srgb,var(--active) 88%,var(--accent))}
+.workspace .library nav button:first-child .glyph {transform-origin:20% 85%}
+.workspace .library nav button:first-child:hover .glyph {transform:rotate(-9deg) translateY(-1px)}
+.library header {margin-bottom:14px}
+.workspace .library .icon {border-radius:8px}
+.workspace .writer .toolbar,.workspace .find {border-radius:15px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 56%,transparent)}
+.workspace .toolbar button[aria-pressed=true] {background:var(--active);color:var(--accent)}
+.workspace .toolbar button {padding-inline:7px}
+.workspace .paper>input {font:680 32px/1.28 system-ui,sans-serif;letter-spacing:-.035em}
+.workspace .writer .paper>input:focus-visible {outline:0;box-shadow:0 2px var(--active)}
+.workspace .writer header .theme-toggle {padding:0;width:34px;flex:none}
+.workspace .writer .theme-toggle svg {width:19px;height:19px}
+.workspace .writer .popup,.workspace .commands,.workspace .selection-tools,.workspace .formula {border-radius:15px}
+.workspace .writer .popup {background:var(--page)}
+.workspace .writer .selection-tools {border-radius:12px}
+.workspace :is(.glyph,button > svg:not(.spin),.file-row,.library .icon,.search,.menu button) {
+  transition:transform 165ms var(--ease),background-color 140ms,opacity 140ms,color 140ms;
+}
+.workspace :is(button,a):not(:disabled):hover > :is(.glyph:not(.chevron),svg:not(.spin)) {transform:scale(1.08)}
+.workspace :is(button,a):not(:disabled):active > :is(.glyph,svg:not(.spin)) {transform:scale(.85);transition-duration:70ms}
+.workspace .menu button[aria-expanded=true] > .glyph:last-child {transform:rotate(180deg)}
+.workspace .menu .popup {transform-origin:top right}
+.workspace :is(.menu .popup,.commands,.organize[open],.formula,.selection-tools,.spelling-menu) {animation:surface-in 155ms var(--ease)}
+.workspace :is(.subtree,.group-files,.block-tools) {animation:reveal-in 160ms var(--ease)}
+.workspace .organize {border-radius:19px}
+.workspace .organize .sample {border-radius:7px}
+.workspace .organize .swatches button {border-radius:50%}
+.workspace .menu > button[aria-label=Export] {background:var(--ink);color:var(--page)}
+.workspace :is(.icon,.theme-toggle):focus-visible {outline:2px solid var(--accent)}
+@keyframes shade-in {from{opacity:0}}
+@keyframes rail-in {from{opacity:0;transform:translateX(-12px)}}
+@keyframes reveal-in {from{opacity:0;transform:translateY(-4px)}}
+@keyframes surface-in {from{opacity:0;transform:translateY(-3px) scale(.975)}}
+.theme-flip {position:fixed;inset:0;z-index:999;pointer-events:none;overflow:hidden;
+  display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);
+  animation:flip-shade 625ms both}
+.theme-flip > div {position:relative;perspective:680px}
+.theme-flip i {position:absolute;inset:-1px;background:var(--page);backface-visibility:hidden;
+  animation:flip-front 390ms var(--delay) linear both}
+.theme-flip i+i {animation-name:flip-back}
+@keyframes flip-shade {0%,100% {background:transparent} 36%,63% {background:#353842}}
+@keyframes flip-front {
+  0% {opacity:0; transform:rotateY(0)}
+  20% {opacity:1;transform:scale(.98);border-radius:7px}
+  50%,100% {opacity:1;transform:scale(.89) rotateY(92deg);border-radius:11px}
+}
+@keyframes flip-back {
+  0%,50% {opacity:1;transform:scale(.89) rotateY(-92deg);border-radius:11px}
+  80% {opacity:1;transform:scale(.98);border-radius:7px}
+  100% {opacity:0;transform:rotateY(0)}
+}
+@media(max-width:680px){
+  .workspace .writer header {gap:2px}
+  .workspace .writer .paper>input {font-size:26px}
+  .workspace .menu>button .glyph:first-child {display:none}
+  .workspace .writer header .menu > button {padding-inline:6px}
+}
+@media(max-width:385px){.workspace .menu>button .glyph:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){
+  .workspace *, .workspace *::before,.workspace *::after,.workspace *::backdrop {animation:none!important;transition:none!important}
+  .workspace .theme-flip {display:none}
+  .workspace button:hover > :is(.glyph:not(.chevron),svg),.workspace button:active {transform:none!important}
+}
+@media print {.theme-flip{display:none}}
+::highlight(misspelling) { text-decoration: underline wavy #3285ef 1.35px; text-underline-offset: 3px; }
+.writer .spelling-menu {position:fixed;z-index:30;width:min(296px,95vw);background:var(--page);border-radius:14px;border:1px solid var(--line);padding:6px;box-shadow:0 6px 26px #14152620;line-height:1.3}
+.spelling-menu > div {display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.spelling-menu > div + div {border-top:1px solid var(--line);padding-top:4px;margin-top:4px}
+.spelling-menu button {max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.workspace .spelling-menu [aria-pressed=true] {color:var(--accent);background:var(--active)}
+.spelling-menu kbd {border:1px solid currentColor;border-radius:4px;font:11px system-ui;padding:1px 4px}
+.workspace .spelling-menu > div:last-child button {color:var(--muted);font-size:12px}
+.workspace .writer .spell-status {color:var(--muted);gap:5px;padding:0 6px;font-variant-numeric:tabular-nums}
+.workspace .menu>button .glyph:first-child svg {width:17px}
+@media(max-width:520px){.writer footer [role=status]{flex:1;width:0}.workspace .writer footer {gap:3px}.workspace .writer footer button {padding:0 4px}}
+@media print { .spelling-menu {display:none} ::highlight(misspelling){text-decoration:none} }
+.workspace .writer footer .spelling-menu button {padding:4px 9px;min-height:31px;border-radius:8px;letter-spacing:normal}
+.workspace .writer .spelling-menu > div {gap:4px}
+.workspace .writer footer .spelling-menu button[aria-pressed=true] {background:var(--active);color:var(--accent)}
+.workspace .writer :is(button:hover,select:hover,.popup a:hover,button[aria-expanded=true]) {color:var(--ink)}
+.workspace .writer .menu > button[aria-label=Export]:is(:hover,[aria-expanded=true]) {color:var(--page)}
+.workspace .writer .theme-toggle:hover {color:var(--accent)}
+.workspace[data-theme=Night] .writer .theme-toggle:hover {color:#ffcf71}
+.workspace .writer .spelling-menu {max-height:min(45vh,246px);overflow-y:auto}
+.workspace .writer footer .spelling-menu > div:first-child button:not([aria-pressed=true]):hover {background:var(--hover)}
+
+/* Branded dropdowns */
+.workspace .select {display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:0 8px 0 12px;border:0;border-radius:var(--radius);background:transparent;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+.workspace .select svg {width:14px;height:14px;opacity:.6;transition:transform 220ms var(--ease)}
+.workspace .select[aria-expanded=true] {background:var(--active)}
+.workspace .select[aria-expanded=true] svg {transform:rotate(180deg)}
+.workspace .select[data-placeholder] > span {color:var(--muted)}
+.workspace .select:disabled {opacity:.5;cursor:default}
+.select-menu {position:fixed;z-index:90;max-height:min(320px,60dvh);overflow:auto;padding:6px;border-radius:15px;background:var(--page);color:var(--ink);
+  border:1px solid var(--line);box-shadow:0 10px 34px #14152022,0 2px 8px #1415210d;animation:select-in 190ms cubic-bezier(.32,.72,0,1);scrollbar-width:thin}
+.select-menu button {display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:36px;padding:0 10px 0 12px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:14px;text-align:left;cursor:pointer;color:var(--ink)}
+.select-menu button[data-active=true] {background:var(--hover)}
+.select-menu button[aria-selected=true] {color:var(--accent);font-weight:600}
+.select-menu button svg {width:15px;height:15px;flex:none}
+.select-menu button:disabled {opacity:.45}
+@keyframes select-in {from{opacity:0;transform:translateY(-4px) scale(.96)}}
+
+/* Popups from header menus */
+.workspace .writer .popup {border-radius:16px;padding:6px;box-shadow:0 12px 36px #14152022,0 2px 8px #1415210d;border:1px solid var(--line);animation:select-in 190ms cubic-bezier(.32,.72,0,1)}
+.workspace .writer .popup :is(button,a) {border-radius:10px;min-height:38px;padding-inline:12px;font-size:14px}
+
+/* Icon bubble */
+.tip {position:fixed;left:0;top:0;z-index:100;pointer-events:none;height:28px;width:calc(var(--w,60px) + 20px);padding:0 10px;border-radius:9px;background:var(--ink);color:var(--page);
+  display:flex;align-items:center;font-size:12.5px;font-weight:550;white-space:nowrap;opacity:0;scale:.86;
+  transition:transform 300ms cubic-bezier(.32,.72,0,1),width 300ms cubic-bezier(.32,.72,0,1),opacity 140ms,scale 220ms cubic-bezier(.32,.72,0,1);box-shadow:0 6px 18px #1415212e}
+.tip.on {opacity:1;scale:1}
+.tip-text {display:block;line-height:28px}
+.tip-text.swap {animation:tip-swap 260ms cubic-bezier(.32,.72,0,1)}
+@keyframes tip-swap {from{opacity:0;transform:translateY(5px);filter:blur(3px)}}
+.tip-measure {position:absolute;visibility:hidden;white-space:nowrap;font:inherit;left:0;top:0}
+
+/* Equation editor, Notion-style: a live band over a quiet code card */
+.workspace .formula {width:min(520px,94vw);background:transparent;border:0;box-shadow:none;overflow:visible}
+.workspace .formula > div {padding:0;display:grid;gap:8px}
+.workspace .formula .result {display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px 16px;border-radius:12px;background:color-mix(in srgb,var(--accent) 16%,var(--page));color:var(--ink);box-shadow:0 8px 24px #0000002b}
+.workspace .formula .result[data-empty=true] {color:var(--muted);font:15px/1.4 system-ui;justify-content:flex-start;gap:12px}
+.workspace .formula .result[data-empty=true]::before {content:'TEX';font:600 11px/1 system-ui;letter-spacing:.04em;opacity:.8;padding-right:4px}
+.workspace .formula .editor-card {position:relative;border-radius:14px;background:var(--rail);border:1px solid var(--line);box-shadow:0 12px 32px #00000040;padding:12px 14px 8px}
+.workspace .formula textarea {background:transparent;border:0;border-radius:0;color:var(--ink);padding:2px 96px 4px 0;font:14.5px/1.6 ui-monospace,Consolas,monospace;min-height:84px;resize:none;outline:0}
+.workspace .formula .done {position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 12px;border:0;border-radius:8px;background:var(--accent-solid,#2f7be5);color:#fff;font-weight:600;font-size:13.5px;cursor:pointer;transition:filter 120ms,transform 120ms}
+.workspace .formula .done:hover {background:var(--accent-solid,#2f7be5);color:#fff;filter:brightness(1.1)}
+.workspace .formula .done:active {transform:scale(.96)}
+.workspace .formula .done:disabled {opacity:.4;filter:none}
+.workspace .formula .done svg {width:15px;height:15px}
+.workspace .formula footer {display:flex;align-items:center;gap:8px;margin:4px 0 0;padding-top:6px;border-top:1px solid var(--line)}
+.workspace .formula .seg {display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:var(--hover)}
+.workspace .formula .seg button {min-height:24px;padding:0 10px;font-size:12.5px;border-radius:7px;background:transparent}
+.workspace .formula .seg button[aria-pressed=true] {background:var(--page);box-shadow:0 1px 3px #0000002e}
+.workspace .formula .remove {margin-left:auto;min-height:24px;padding:0 8px;font-size:12.5px;color:var(--muted)}
+.workspace .formula .remove:hover {color:#e2556b}
+.workspace .empty .tiptap p.empty-line::before {display:none}
+
+/* Geist Auto: typos are drawn corrected, the text itself never changes. */
+@font-face {font-family:"Geist Auto";src:url("/GeistAuto-Regular.woff2") format("woff2");font-display:swap}
+.workspace[data-autofont] .tiptap {font-family:"Geist Auto",system-ui,sans-serif;font-feature-settings:"calt" 1,"ss12" 1}
+.workspace[data-autofont] .tiptap :is(code,pre,.equation,kbd) {font-family:revert;font-feature-settings:normal}
+
+/* Empty equation placeholder */
+.tiptap .equation.blank {display:inline-flex;align-items:center;gap:12px;padding:6px 12px;border-radius:9px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted);font:15px/1.4 system-ui;cursor:pointer;vertical-align:middle}
+.tiptap .equation.display.blank {display:flex;padding:14px 16px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,var(--page))}
+.tiptap .equation.blank b {font:600 11px/1 system-ui;letter-spacing:.05em;opacity:.7}
+.workspace .formula .seg button[aria-pressed=true] {color:var(--ink)}
+.workspace .formula .seg button[aria-pressed=false] {color:var(--muted)}
+.workspace .formula .result[data-empty=true] {font-size:0}
+.workspace .formula .result[data-empty=true]::after {content:'Add a TeX equation';font:15px/1.4 system-ui}
+
+/* The block on the page already shows the placeholder, so the popup keeps its band only for a live preview. */
+.workspace .formula .result[data-empty=true] {display:none}
+.workspace .writer .formula footer button.remove {background:transparent;color:var(--muted);margin-left:auto}
+.workspace .writer .formula footer button.remove:hover {background:color-mix(in srgb,#e2556b 14%,transparent);color:#e2556b}
+
+/* AI agents dialog */
+.agents {width:min(560px,94vw)}
+.agents p {color:var(--muted);font-size:14px;line-height:1.5;margin:10px 0}
+.agent-switch {display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;background:var(--rail);margin:12px 0;font-weight:550}
+.agent-switch button {position:relative;width:42px;height:24px;border-radius:999px;border:0;background:var(--line);padding:0;transition:background 200ms var(--ease)}
+.agent-switch button i {position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform 220ms cubic-bezier(.32,.72,0,1);box-shadow:0 1px 3px #0003}
+.agent-switch button[aria-checked=true] {background:var(--accent)}
+.agent-switch button[aria-checked=true] i {transform:translateX(18px)}
+.agent-snippet {margin:12px 0}
+.agent-snippet > div {display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}
+.agent-snippet button {display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 9px;font-size:12.5px;border-radius:8px}
+.agent-snippet svg {width:14px;height:14px}
+.agent-snippet pre {margin:0;padding:10px 12px;border-radius:10px;background:var(--rail);border:1px solid var(--line);font:12.5px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;white-space:pre;color:var(--ink);user-select:all}
+.workspace .formula .formula-error {margin:6px 0 0;color:#e2556b;font-size:12.5px}
+
+/* LaTeX highlighting: a coloured copy sits under a transparent textarea */
+.workspace .formula .code-wrap {display:grid;min-height:84px}
+.workspace .formula .code-wrap > * {grid-area:1/1;margin:0;padding:2px 96px 4px 0;font:14.5px/1.6 ui-monospace,Consolas,monospace;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere;border:0}
+.workspace .formula .code-wrap pre {pointer-events:none;color:var(--ink);background:transparent}
+.workspace .formula .code-wrap textarea {color:transparent;caret-color:var(--ink);background:transparent;overflow:hidden;min-height:0;resize:none;outline:0;z-index:1}
+.workspace .formula .code-wrap textarea::placeholder {color:var(--muted)}
+.workspace .formula .code-wrap textarea::selection {color:transparent;background:color-mix(in srgb,var(--accent) 30%,transparent)}
+.tk-cmd {color:#e0364f;font-weight:600}
+.tk-br {color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.tk-op {color:#8a5cf5}
+.tk-num {color:#2c8f6e}
+.tk-c {color:var(--muted);font-style:italic}
+.workspace[data-theme=Night] .tk-cmd {color:#ff7a8c}
+.workspace[data-theme=Night] .tk-op {color:#b99cff}
+.workspace[data-theme=Night] .tk-num {color:#6fd6b0}
+
+/* Inline/Block switch: neither side is ever black (an old "last button" rule used to hit Block) */
+.workspace .writer .formula footer .seg button {background:transparent;color:var(--muted);margin-left:0}
+.workspace .writer .formula footer .seg button[aria-pressed=true] {background:var(--page);color:var(--ink);box-shadow:0 1px 3px #0000002e}
+.workspace .writer .formula footer .seg button:hover {color:var(--ink)}
+
+/* No horizontal scrollbars anywhere. Panels clip sideways; things that must scroll sideways (tables, code, wide equations) still do, with the bar hidden. */
+html, body, .workspace, .paper, .library, .files, .commands, .commands .results, .select-menu, .spelling-menu, .organize, .organize > div,
+.workspace .writer .popup, .link-options, .selection-tools, .formula, .ctx {overflow-x:hidden}
+.tiptap .tableWrapper, .writer .tiptap pre, .equation.display, .breadcrumb, .writer .toolbar, .selection-tools > div,
+.agent-snippet pre, .code-wrap, .formula .result, .writer .toolbar * {scrollbar-width:none;-ms-overflow-style:none}
+.tiptap .tableWrapper::-webkit-scrollbar, .writer .tiptap pre::-webkit-scrollbar, .equation.display::-webkit-scrollbar,
+.breadcrumb::-webkit-scrollbar, .writer .toolbar::-webkit-scrollbar, .selection-tools > div::-webkit-scrollbar,
+.agent-snippet pre::-webkit-scrollbar, .formula .result::-webkit-scrollbar {display:none;height:0;width:0}
+*::-webkit-scrollbar:horizontal {height:0;display:none}

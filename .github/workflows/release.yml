@@ -1,0 +1,86 @@
+name: Release
+
+# Publishes a GitHub release whenever the version in playground/package.json changes on main.
+on:
+  push:
+    branches: [main]
+    paths: [playground/package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          version=$(node -p "require('./playground/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "v$version already released"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  web:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: playground/package-lock.json }
+      - run: npm ci && npm run build
+        working-directory: playground
+      - name: Package the web app
+        run: |
+          cp NOTICE.md LICENSE dist/OFL.txt dist/EcoGPT-LICENSE.txt dist/ThirdPartyNotices.txt playground/out/
+          cd playground/out && zip -qr "../../SlopSans-web-v${{ needs.version.outputs.version }}.zip" .
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: SlopSans-web-*.zip, retention-days: 1 }
+      - uses: actions/upload-artifact@v4
+        with: { name: editor, path: playground/out, retention-days: 1 }
+
+  windows:
+    needs: [version, web]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: editor, path: editor }
+      - name: Get WebView2 libraries
+        shell: pwsh
+        run: |
+          nuget install Microsoft.Web.WebView2 -Version 1.0.4402.50 -OutputDirectory pkg | Out-Null
+          $p = "pkg\Microsoft.Web.WebView2.1.0.4402.50"
+          New-Item -ItemType Directory libs | Out-Null
+          Copy-Item "$p\lib\net462\Microsoft.Web.WebView2.Core.dll","$p\lib\net462\Microsoft.Web.WebView2.WinForms.dll","$p\runtimes\win-x64\native\WebView2Loader.dll" libs
+      - name: Build the app
+        shell: pwsh
+        run: |
+          ./desktop/build.ps1 -Libs "$PWD\libs" -Out "$PWD\SlopSans"
+          Copy-Item editor "SlopSans\editor" -Recurse
+          Copy-Item NOTICE.md, LICENSE, dist\OFL.txt, dist\EcoGPT-LICENSE.txt, dist\ThirdPartyNotices.txt SlopSans\
+          Compress-Archive SlopSans\* "SlopSans-windows-v${{ needs.version.outputs.version }}.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: SlopSans-windows-*.zip, retention-days: 1 }
+
+  publish:
+    needs: [version, web, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "{web,windows}", path: assets, merge-multiple: true }
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v${{ needs.version.outputs.version }}"
+          gh release create "$v" assets/*.zip --target "$GITHUB_SHA" --title "Slop Sans $v" --generate-notes
