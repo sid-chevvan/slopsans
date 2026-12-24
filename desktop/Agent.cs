@@ -142,4 +142,63 @@ sealed partial class Writer {
             default: return fail(-32601,"Method not found");
         }
     }
+
+    // Assistant panel: runs a coding agent that speaks the Agent Client Protocol over stdin/stdout.
+    // The panel's own page is the only caller, and the command is whatever the user typed in the panel.
+    System.Diagnostics.Process acpProc;
+    StreamWriter acpIn;
+    readonly object acpLock=new object();
+    void acpPost(string kind,string text){
+        try {
+            BeginInvoke(new Action(()=>{
+                if(view.IsDisposed||view.CoreWebView2==null||view.CoreWebView2.Source!=Home) return;
+                view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new Dictionary<string,object>{{"acp",kind},{"text",text}}));
+            }));
+        } catch {}
+    }
+    object acpStart(string command){
+        acpStop();
+        if(String.IsNullOrWhiteSpace(command)) throw new Exception("Enter the command that starts your agent.");
+        var home=(prefs!=null&&!String.IsNullOrEmpty(prefs.home)&&Directory.Exists(prefs.home))?prefs.home:Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var info=new System.Diagnostics.ProcessStartInfo("cmd.exe","/d /s /c "+command);
+        info.UseShellExecute=false;
+        info.RedirectStandardInput=true;
+        info.RedirectStandardOutput=true;
+        info.RedirectStandardError=true;
+        info.CreateNoWindow=true;
+        info.StandardOutputEncoding=new UTF8Encoding(false);
+        info.StandardErrorEncoding=new UTF8Encoding(false);
+        info.WorkingDirectory=home;
+        var proc=new System.Diagnostics.Process();
+        proc.StartInfo=info;
+        proc.EnableRaisingEvents=true;
+        proc.OutputDataReceived+=(s,a)=>{ if(a.Data!=null) acpPost("line",a.Data); };
+        proc.ErrorDataReceived+=(s,a)=>{ if(a.Data!=null) acpPost("err",a.Data); };
+        proc.Exited+=(s,a)=>{ int code=0; try{code=proc.ExitCode;}catch{} if(object.ReferenceEquals(acpProc,proc)) acpPost("exit",code.ToString()); };
+        lock(acpLock){
+            proc.Start();
+            acpProc=proc;
+            acpIn=new StreamWriter(proc.StandardInput.BaseStream,new UTF8Encoding(false)){AutoFlush=true,NewLine="\n"};
+        }
+        proc.BeginOutputReadLine();
+        proc.BeginErrorReadLine();
+        return new Dictionary<string,object>{{"cwd",home}};
+    }
+    void acpSend(string line){
+        lock(acpLock){
+            if(acpProc==null||acpProc.HasExited||acpIn==null) throw new Exception("The assistant isn’t running.");
+            acpIn.WriteLine(line);
+        }
+    }
+    void acpStop(){
+        System.Diagnostics.Process proc;
+        lock(acpLock){ proc=acpProc; acpProc=null; acpIn=null; }
+        if(proc==null) return;
+        try {
+            if(!proc.HasExited){
+                var kill=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskkill","/T /F /PID "+proc.Id){CreateNoWindow=true,UseShellExecute=false});
+                if(kill!=null) kill.WaitForExit(3000);
+            }
+        } catch {}
+    }
 }

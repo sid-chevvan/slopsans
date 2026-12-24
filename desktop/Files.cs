@@ -19,7 +19,7 @@ sealed partial class Writer {
         public Dictionary<string, Binding> files=new Dictionary<string, Binding>();
     }
     public sealed class Request {
-        public string op, key, title, contents, fileType;
+        public string op, key, title, contents, fileType, command, line;
         public int request;
     }
     readonly JavaScriptSerializer json=new JavaScriptSerializer { MaxJsonLength=32*1024*1024, RecursionLimit=250 };
@@ -171,6 +171,9 @@ sealed partial class Writer {
             case "agent-status": return agentStatus();
             case "agent-on": agentStart(); return agentStatus();
             case "agent-off": agentStop(); return agentStatus();
+            case "acp-start": return acpStart(req.command);
+            case "acp-send": acpSend(req.line); return true;
+            case "acp-stop": acpStop(); return true;
             default: throw new Exception("Unsupported action.");
         }
     }

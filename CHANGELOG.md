@@ -1,5 +1,29 @@
-# Changelog
+﻿# Changelog
 
+## 0.0.3
+
+### Writing
+- Press Esc to select the current block, then use the arrow keys to move, Shift+arrows to extend, Enter to edit again and Delete to remove. Alt-click the + handle to insert a block above.
+- Focus view (full screen), a word goal with a progress chip, and a writing timer that counts new words.
+- Version history: automatic snapshots (up to 20 per draft) with restore.
+
+### Organizing
+- Pin drafts to the top from the right-click menu.
+- The command palette can jump to any draft and run the new writing tools.
+- Friendlier empty states in the sidebar.
+
+### LaTeX
+- A References panel lists and searches your citations, inserts `\cite{...}`, and saves new entries to `references.bib`.
+- Double-click text in the page preview to jump to it in the source.
+
+### Assistant
+- New Assistant panel that talks to coding agents over the Agent Client Protocol (Claude Code, Gemini CLI, Codex). The agent asks before it changes your draft, and you can insert its reply. Experimental: needs the agent installed and signed in.
+
+### Polish
+- Shared popup animation, shadows and focus rings.
+
+### Project
+- Release notes on GitHub now come from this changelog.
 ## 0.0.2
 
 ### LaTeX editor

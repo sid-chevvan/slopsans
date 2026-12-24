@@ -124,6 +124,7 @@ sealed partial class Writer : Form {
                 a.State=(ours&&a.PermissionKind==CoreWebView2PermissionKind.ClipboardRead)?CoreWebView2PermissionState.Allow:CoreWebView2PermissionState.Deny;
             };
             core.WebMessageReceived+=Files;
+            FormClosed+=(s,a)=>{try{acpStop();}catch{}};
             await core.AddScriptToExecuteOnDocumentCreatedAsync("if (location.href === 'https://slopsans.example/index.html') window.slopDesktop=true;");
             core.SetVirtualHostNameToFolderMapping(Host,Path.Combine(root,"editor"),CoreWebView2HostResourceAccessKind.Deny);
             core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.All);

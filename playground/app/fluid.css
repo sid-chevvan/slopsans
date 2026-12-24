@@ -288,3 +288,87 @@ html, body, .workspace, .paper, .library, .files, .commands, .commands .results,
 
 ::highlight(corrected) {background-color:#3285ef33;color:inherit}
 @media print {::highlight(corrected){background:none}}
+
+/* Shared polish: every popup enters the same way, modals dim and blur the page. */
+.problem-pop {backdrop-filter:blur(3px) saturate(.9);-webkit-backdrop-filter:blur(3px) saturate(.9)}
+.problem-card {animation:card-in 220ms cubic-bezier(.2,1.1,.3,1)}
+@keyframes card-in {from {opacity:0;transform:translateY(8px) scale(.965)}}
+:is(.select-menu,.tex-files-pop,.tex-pop,.tex-menu,.tex-problems-pop) {animation:surface-in 150ms var(--ease)}
+.workspace :is(.select-menu,.context-menu,.spelling-menu,.popup) {box-shadow:0 1px 2px #1415260f,0 12px 36px #1415262e}
+.workspace :focus-visible {outline:2px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:2px}
+html {scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce) {.problem-card,.problem-pop,.new-choices {animation:none}}
+
+/* Sidebar empty states */
+.library .empty-note {display:grid;gap:4px;justify-items:center;text-align:center;padding:26px 14px;margin:6px 2px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:13px;line-height:1.45}
+.library .empty-note b {color:var(--ink);font-weight:600;font-size:13.5px}
+
+.library .group-head h2 .pin-ico {width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+
+/* Writing tools */
+.writing-chip {position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:40;display:flex;gap:8px;animation:surface-in 160ms var(--ease)}
+.writing-chip button {position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--page);color:var(--ink);font:550 12.5px system-ui;font-variant-numeric:tabular-nums;box-shadow:0 6px 22px #1415261f;cursor:pointer;min-height:0}
+.writing-chip button:hover {color:var(--ink);border-color:var(--accent)}
+.writing-chip svg {width:14px;height:14px;color:var(--accent)}
+.writing-chip small {color:var(--muted);font-size:11.5px}
+.writing-chip i {position:absolute;left:0;bottom:0;height:3px;width:var(--pct);background:var(--accent);transition:width 400ms var(--ease)}
+.writing-chip[data-done=true] i {background:#30a46c}
+.zen-hint {position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:40;padding:6px 14px;border-radius:999px;background:var(--ink);color:var(--page);font:500 12px system-ui;opacity:0;animation:zen-hint 3.4s ease forwards;pointer-events:none}
+@keyframes zen-hint {10%,70% {opacity:.9} 100% {opacity:0}}
+.workspace[data-zen] :is(.library,.toolbar,header,footer,.crumb,.shade) {opacity:0;pointer-events:none;transition:opacity 400ms var(--ease)}
+.workspace[data-zen] .library {width:0!important;min-width:0!important;padding:0!important;border:0!important;overflow:hidden}
+.workspace[data-zen] .paper {margin-inline:auto}
+.history-card {width:min(460px,calc(100vw - 32px))}
+.history-head {display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.history-head h2 {margin:0}
+.history-head button, .history-list button {min-height:0;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:8px}
+.history-head button {width:30px;height:30px;display:grid;place-items:center}
+.history-head button:hover, .history-list button:hover {background:var(--hover);color:var(--ink)}
+.history-head svg {width:16px;height:16px}
+.history-list {list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:min(50vh,360px);overflow:auto;scrollbar-width:thin}
+.history-list li {display:flex;align-items:center;gap:6px;padding:8px 6px 8px 10px;border-radius:10px}
+.history-list li:hover {background:var(--hover)}
+.history-list li > span {flex:1;display:grid;font-size:13.5px}
+.history-list small {color:var(--muted);font-size:12px}
+.history-list button {display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;font:550 12.5px system-ui}
+.history-list button svg {width:13px;height:13px}
+.history-list button.quiet {padding:0;width:28px;justify-content:center}
+
+/* Assistant panel */
+.assistant {position:fixed;top:12px;right:12px;bottom:12px;width:min(380px,calc(100vw - 24px));z-index:60;display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--page);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 60px #1415263d;animation:assistant-in 220ms var(--ease)}
+@keyframes assistant-in {from {opacity:0;transform:translateX(16px)}}
+.assistant header {display:flex;align-items:center;justify-content:space-between}
+.assistant h2 {display:flex;align-items:center;gap:8px;margin:0;font-size:15px}
+.assistant h2 svg {width:17px;height:17px;color:var(--accent)}
+.assistant header button, .assistant-disconnect {min-height:0;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:8px}
+.assistant header button {width:30px;height:30px;display:grid;place-items:center}
+.assistant header button:hover, .assistant-disconnect:hover {background:var(--hover);color:var(--ink)}
+.assistant-note, .assistant-setup p {margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.assistant-setup {display:grid;gap:10px}
+.assistant-presets {display:flex;gap:6px;flex-wrap:wrap}
+.assistant-presets button {min-height:0;height:30px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font:550 12.5px system-ui;cursor:pointer}
+.assistant-presets button[data-on=true] {background:var(--active);border-color:var(--accent);color:var(--accent)}
+.assistant-setup input, .assistant-input textarea {width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--hover);color:var(--ink);font:13px/1.45 Consolas,monospace;outline:none;resize:none}
+.assistant-input textarea {font:14px/1.45 system-ui}
+.assistant-setup input:focus, .assistant-input textarea:focus {border-color:var(--accent)}
+.assistant-go {min-height:0;height:40px;justify-content:center;border:0;border-radius:12px;background:var(--ink);color:var(--page);font:600 14px system-ui;cursor:pointer}
+.assistant-go:disabled {opacity:.5;cursor:default}
+.assistant-feed {flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;padding-right:2px}
+.assistant-msg {white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;padding:9px 12px;border-radius:14px}
+.assistant-msg.user {align-self:flex-end;max-width:88%;background:var(--active);color:var(--ink);border-bottom-right-radius:5px}
+.assistant-msg.agent {background:var(--hover);border-bottom-left-radius:5px}
+.assistant-msg.thought {color:var(--muted);font-style:italic;font-size:12.5px;padding:2px 6px}
+.assistant-msg.note {color:var(--muted);font-size:12.5px;padding:2px 6px;display:flex;gap:8px;align-items:center}
+.assistant-msg.tool {font:12px/1.4 Consolas,monospace;color:var(--muted);border:1px dashed var(--line);padding:5px 10px}
+.assistant-msg.tool[data-state=completed] span::before {content:"✓ "}
+.assistant-msg.tool[data-state=failed] span::before {content:"✕ ";color:#e5484d}
+.assistant-apply {display:flex;width:max-content;align-items:center;gap:6px;margin-top:8px;height:28px;min-height:0;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--page);color:var(--ink);font:550 12px system-ui;cursor:pointer}
+.assistant-apply:hover {border-color:var(--accent);color:var(--ink)}
+.assistant-apply svg {width:12px;height:12px}
+.assistant-input {display:flex;gap:8px;align-items:flex-end}
+.assistant-input button {flex:none;width:40px;height:40px;min-height:0;border:0;border-radius:12px;background:var(--ink);color:var(--page);display:grid;place-items:center;cursor:pointer}
+.assistant-input button:disabled {opacity:.4}
+.assistant-input button svg {width:17px;height:17px}
+.assistant-disconnect {align-self:center;font-size:12px;padding:4px 10px;min-height:0}
+.assistant-dots {width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin 800ms linear infinite}
+@keyframes spin {to {transform:rotate(1turn)}}

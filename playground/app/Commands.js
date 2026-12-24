@@ -12,8 +12,10 @@ import {
   Maximize2, GripVertical, Plus, Search, Copy, Trash2, MoveUp, MoveDown, Rows3,
   ArrowLeft, ArrowRight, ArrowDown, ArrowUp, WrapText,
   PanelTop, PanelLeft, TableCellsMerge, TableCellsSplit, TextCursorInput, SpellCheck,
-  PaintBucket, ChevronsUpDown, Link2Off, BetweenHorizontalStart,
+  PaintBucket, ChevronsUpDown, Link2Off, BetweenHorizontalStart, Target, Timer, History, Bot,
 } from './Icons';
+import { tool } from './Writing';
+import { openAssistant } from './Acp';
 import { sheenKey, ancestor, insertBlock, layout, toggleBlock, paragraph, languages, changeColumns, tableAction } from './Blocks';
 import { label } from './Sidebar';
 import Select from './Select';
@@ -93,7 +95,7 @@ function setColor(editor, name, background, whole) {
   else editor.commands.unsetColor();
 }
 
-function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice }, picker) {
+function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice, go }, picker) {
   const items = [];
   const add = (group, name, icon, run, keys = '', hint = '', swatch = '') =>
     items.push({ group, name, icon, run, keys, hint, swatch });
@@ -180,6 +182,13 @@ function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice }, 
         color && 'var(--'+(bg?'bg':'fg')+'-'+color+')');
     }
   }
+  add('Writing', 'Focus view (full screen)', Maximize2, () => tool('zen'), 'zen distraction free full screen fullscreen focus view');
+  add('Writing', 'Set a word goal…', Target, () => tool('goal'), 'word goal target count');
+  add('Writing', 'Start or stop writing timer', Timer, () => tool('timer'), 'timer session pomodoro clock');
+  add('Writing', 'Assistant (AI agent)…', Bot, () => openAssistant(), 'assistant ai agent chat acp claude gemini codex');
+  add('Writing', 'Version history…', History, () => tool('history'), 'versions history restore undo earlier snapshots');
+  add('Writing', 'Select this block (Esc)', GripVertical, () => e.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), 'select block escape');
+  if (go) for (const d of docs || []) if (d.id !== doc.id) add('Go to draft', label(d), d.tex ? CodeXml : FileText, () => go(d), 'open jump switch draft ' + label(d));
   add('Page layout', doc.small ? 'Normal text size' : 'Small text', CaseSensitive, () => edit({small:!doc.small}), 'small text');
   add('Page layout', doc.wide ? 'Standard width' : 'Full width', Maximize2, () => edit({wide:!doc.wide}), 'wide full width');
   add('Page layout', 'Focus mode', Type, () => edit({focus:!doc.focus}), 'focus dim paragraph concentrate', doc.focus?'On':'Off');
@@ -557,9 +566,10 @@ export default function Commands(props) {
           if (btn) btn.style.marginTop=eq && dom.offsetHeight>30 ? Math.round((dom.offsetHeight-26)/2)+'px' : '';
         });
       }}>
-      <button aria-label="Add block below" title="Click to add a block below" onClick={()=>{
+      <button aria-label="Add block below" title="Click to add a block below, Alt-click to add above" onClick={(ev)=>{
         const pos=hover.current, node=pos>=0 ? e.state.doc.nodeAt(pos) : null;
         if (!node) return;
+        if (ev.altKey) { e.chain().focus().insertContentAt(pos,{type:'paragraph'}).setTextSelection(pos+1).run(); manual(); return; }
         const end=pos+node.nodeSize;
         e.chain().focus().insertContentAt(end,{type:'paragraph'}).setTextSelection(end+1).run();
         manual();

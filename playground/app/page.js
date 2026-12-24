@@ -15,7 +15,7 @@ import {
   Download,
   Printer,
   Check,
-  BookOpen,
+  BookOpen, Bot,
   Mail,
   Megaphone,
   NotebookPen,
@@ -42,7 +42,9 @@ import { TeXEditor } from './TeXCode';
 import { Compile, MathButton, TeXFilesMenu, TeXWorkspace, startTeXCompile, texDraft, texExtensions } from './TeX';
 import { deleteTeXAssets, latexProjectZip, useTeXAssets } from './tex-assets';
 import { Equation, EquationTools } from './Equation';
-import { Effect, Focus } from './Effects';
+import { Effect, Focus, BlockSelect } from './Effects';
+import WritingTools from './Writing';
+import Assistant, { openAssistant } from './Acp';
 import Signal from './Signal';
 import { examples } from './examples';
 
@@ -52,6 +54,7 @@ const extensions = [
   Equation,
   Effect,
   Focus,
+  BlockSelect,
   Markdown,
   SearchExtension,
 ];
@@ -680,6 +683,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
       <input hidden ref={file} type="file" accept=".txt,.md,.markdown,.tex,.ltx,.latex" onChange={loadFile} />
       <div className="spacer" />
       {appearance.button}
+      <button type="button" aria-label="Assistant" title="Assistant" onClick={openAssistant}><Bot /></button>
       {dropdown(
         'Examples',
         BookOpen,
@@ -798,10 +802,11 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
   );
   const texBody = doc.tex ? (
     <>
-      <TeXEditor editor={editor} assets={texAssets.assets} name={doc.title} extra={tools} />
+      <TeXEditor editor={editor} assets={texAssets.assets} name={doc.title} extra={tools} addFiles={texAssets.addFiles} removeAsset={texAssets.removeAsset} />
       <div hidden aria-hidden="true">{editorBody}</div>
     </>
   ) : null;
+  const writingTools = editor && <WritingTools editor={editor} doc={doc} setNotice={setNotice} />;
   const footerBar = (
     <footer>
       <span className="count" title={text.length + ' characters'}>
@@ -813,6 +818,8 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
   );
   return (
     <>
+      {writingTools}
+      {editor && <Assistant editor={editor} doc={doc} setNotice={setNotice} />}
       <Sidebar files={files} openDisk={openDisk} newChild={newChild} docs={docs} visible={sidebar} toggle={toggle} select={open}
         create={(tex) => open(tex ? texDraft() : draft())} importFile={() => file.current.click()}
         remove={remove} removeMany={removeMany} theme={appearance.mode} setTheme={appearance.choose} />
@@ -835,7 +842,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
             {headerBar}
             {alerts}
             {tools}
-            <Commands editor={editor} doc={doc} docs={docs} edit={edit} addLink={addLink}
+            <Commands editor={editor} doc={doc} docs={docs} edit={edit} addLink={addLink} go={open}
               newChild={() => newChild(doc, true)} notice={setNotice} />
             {crumb}
             <section className="paper">

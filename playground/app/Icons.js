@@ -63,7 +63,7 @@ import { ArrowUturnLeftIcon } from '@heroicons-animated/react/arrow-uturn-left';
 import { LanguageIcon } from '@heroicons-animated/react/language';
 import { XMarkIcon } from '@heroicons-animated/react/x-mark';
 // Keep precise glyphs for specialist actions missing from the animated set.
-export { CornerDownLeft, AlignCenter, AlignJustify, AlignLeft, AlignRight, BetweenHorizontalStart, CaseSensitive, Columns2, Columns3, Columns4, Eraser, GripVertical, Heading4, Heading5, Heading6, IndentDecrease, IndentIncrease, LoaderCircle, PanelTop, Quote, RemoveFormatting, Rows3, Sigma, SquareCheckBig, Subscript, Superscript, TableCellsMerge, TableCellsSplit, TextCursorInput, TextQuote, Type, WrapText } from 'lucide-react';
+export { Pin, PinOff, History, Timer, Target, Bot, SendHorizontal, Maximize, Minimize, Library, RotateCcw, Command as CommandIcon, CornerDownLeft, AlignCenter, AlignJustify, AlignLeft, AlignRight, BetweenHorizontalStart, CaseSensitive, Columns2, Columns3, Columns4, Eraser, GripVertical, Heading4, Heading5, Heading6, IndentDecrease, IndentIncrease, LoaderCircle, PanelTop, Quote, RemoveFormatting, Rows3, Sigma, SquareCheckBig, Subscript, Superscript, TableCellsMerge, TableCellsSplit, TextCursorInput, TextQuote, Type, WrapText } from 'lucide-react';
 
 // Trigger from the whole target, including its label and keyboard focus.
 function animated(Glyph) {

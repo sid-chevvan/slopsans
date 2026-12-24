@@ -9,7 +9,7 @@ import {
 import katex from 'katex';
 import { docForCommand, docForEnv, docForPackage, docForClass, docDom } from './TeXDocs';
 import { computeProblems } from './TeXLint';
-import { askConfirm } from './Problem';
+import { askConfirm, reportProblem } from './Problem';
 import { undo, redo, defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from '@codemirror/commands';
 import {
   StreamLanguage, syntaxHighlighting, HighlightStyle, bracketMatching, foldGutter, foldKeymap,
@@ -449,7 +449,9 @@ const themeSpec = EditorView.theme({
 
 /* ---------- the component ---------- */
 
-export function TeXEditor({ editor, assets = [], name = '', extra = null }) {
+export function TeXEditor({ editor, assets = [], name = '', extra = null, addFiles, removeAsset }) {
+  const [ref, setRef] = useState({ type: 'article', key: '', author: '', title: '', year: '', journal: '' });
+  const [refQuery, setRefQuery] = useState('');
   const host = useRef(null);
   const view = useRef(null);
   const ctx = useRef({ info: analyse(''), bib: new Map(), files: [], bibFiles: [] });
@@ -555,6 +557,19 @@ export function TeXEditor({ editor, assets = [], name = '', extra = null }) {
       undo: () => { undo(view.current); view.current.focus(); },
       redo: () => { redo(view.current); view.current.focus(); },
       find: () => { openSearchPanel(view.current); },
+      // Jump to the source behind a piece of preview text.
+      reveal: (snippet) => {
+        const v = view.current;
+        const words = String(snippet || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+        if (!v || !words.length) return false;
+        const text = v.state.doc.toString();
+        for (let n = Math.min(words.length, 6); n >= 1; n -= 1) {
+          const part = words.slice(0, n).join(' ');
+          const at = text.indexOf(part);
+          if (at >= 0) { v.dispatch({ selection: { anchor: at, head: at + part.length }, effects: EditorView.scrollIntoView(at, { y: 'center' }) }); v.focus(); return true; }
+        }
+        return false;
+      },
     };
 
     const external = ({ transaction }) => {
@@ -659,6 +674,7 @@ export function TeXEditor({ editor, assets = [], name = '', extra = null }) {
         <button type="button" onClick={() => toggle('insert')} aria-expanded={panel === 'insert'}>Insert</button>
         <button type="button" onClick={() => toggle('outline')} aria-expanded={panel === 'outline'}>Outline</button>
         <button type="button" onClick={() => toggle('templates')} aria-expanded={panel === 'templates'}>Templates</button>
+        <button type="button" onClick={() => toggle('refs')} aria-expanded={panel === 'refs'}>References</button>
         <button type="button" aria-pressed={wrap} onClick={() => setWrap(!wrap)} title="Wrap long lines">Wrap</button>
         {extra && <><i />{extra}</>}
         <button type="button" className="tex-problems-btn" data-clean={diagnostics.length === 0 || undefined} onClick={() => toggle('problems')} aria-expanded={panel === 'problems'}
@@ -713,6 +729,50 @@ export function TeXEditor({ editor, assets = [], name = '', extra = null }) {
             ))}
           </div>
         )}
+        {panel === 'refs' && (() => {
+          const all = [...ctx.current.bib].map(([key, detail]) => ({ key, detail, from: 'bib' }));
+          for (const key of ctx.current.info.bibkeys) all.push({ key, detail: 'bibitem', from: 'item' });
+          const q = refQuery.trim().toLowerCase();
+          const shown = all.filter((r) => !q || (r.key + ' ' + r.detail).toLowerCase().includes(q));
+          const cleanKey = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24);
+          const suggested = ref.key || (cleanKey((ref.author.includes(',') ? ref.author.split(',')[0] : ref.author.split(/\s+/).filter(Boolean).slice(-1)[0] || '') + ref.year) || '');
+          const entry = () => `@${ref.type}{${suggested || 'key'},\n  author  = {${ref.author}},\n  title   = {${ref.title}},\n  ${ref.type === 'book' ? 'publisher' : ref.type === 'inproceedings' ? 'booktitle' : 'journal'} = {${ref.journal}},\n  year    = {${ref.year}},\n}\n`;
+          async function save() {
+            if (!ref.title.trim() || !ref.author.trim()) return reportProblem({ title: 'Add an author and title', message: 'A reference needs at least an author and a title.' });
+            const old = assets.find((a) => a.name.toLowerCase() === 'references.bib');
+            const prior = old ? new TextDecoder().decode(old.bytes) : '';
+            if (old) await removeAsset?.(old.name);
+            await addFiles?.([new File([prior + (prior && !prior.endsWith('\n') ? '\n' : '') + (prior ? '\n' : '') + entry()], 'references.bib', { type: 'text/plain' })]);
+            insertSnippet(view.current, `\\cite{${suggested || 'key'}}`);
+            setRef({ type: 'article', key: '', author: '', title: '', year: '', journal: '' });
+            setPanel(null);
+          }
+          return (
+            <div className="tex-pop tex-refs">
+              <input className="tex-ref-search" placeholder="Search references" value={refQuery} onChange={(e) => setRefQuery(e.target.value)} spellCheck={false} />
+              <div className="tex-list">
+                {!shown.length && <p>{all.length ? 'No matches.' : 'No references yet. Add one below, or add a .bib file from Files.'}</p>}
+                {shown.slice(0, 40).map((r) => (
+                  <button key={r.key + r.from} type="button" onClick={() => { insertSnippet(view.current, `\\cite{${r.key}}`); setPanel(null); }}>
+                    <small>cite</small><b>{r.key}</b><span>{r.detail}</span>
+                  </button>
+                ))}
+              </div>
+              <details className="tex-ref-new">
+                <summary>New reference</summary>
+                <div className="tex-ref-form">
+                  <select value={ref.type} onChange={(e) => setRef({ ...ref, type: e.target.value })} aria-label="Type"><option value="article">Journal article</option><option value="book">Book</option><option value="inproceedings">Conference paper</option></select>
+                  <input placeholder="Author (Last, First)" value={ref.author} onChange={(e) => setRef({ ...ref, author: e.target.value })} spellCheck={false} />
+                  <input placeholder="Title" value={ref.title} onChange={(e) => setRef({ ...ref, title: e.target.value })} spellCheck={false} />
+                  <input placeholder={ref.type === 'book' ? 'Publisher' : ref.type === 'inproceedings' ? 'Conference' : 'Journal'} value={ref.journal} onChange={(e) => setRef({ ...ref, journal: e.target.value })} spellCheck={false} />
+                  <input placeholder="Year" inputMode="numeric" value={ref.year} onChange={(e) => setRef({ ...ref, year: e.target.value })} />
+                  <input placeholder={'Key' + (suggested ? ` (${suggested})` : '')} value={ref.key} onChange={(e) => setRef({ ...ref, key: e.target.value.replace(/\s/g, '') })} spellCheck={false} />
+                  <button type="button" onClick={save}>Save to references.bib and cite</button>
+                </div>
+              </details>
+            </div>
+          );
+        })()}
         {panel === 'templates' && (
           <div className="tex-pop tex-list">
             {Object.entries(templates).map(([label, source]) => (

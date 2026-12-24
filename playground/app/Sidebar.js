@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { askConfirm } from './Problem';
 import {
   Monitor, Check, ChevronRight, Ellipsis, FileCode2, FileText, FileUp, Folder, FolderPlus,
-  Palette, PanelLeft, Plus, ChevronDown, FolderOpen, Search, SquarePen, Trash2, X,
+  Palette, PanelLeft, Plus, ChevronDown, FolderOpen, Search, SquarePen, Trash2, X, Pin, PinOff, History,
 } from './Icons';
 
 const colors = { Blue: '#4775da', Plum: '#9966bd', Rose: '#cd5177', Amber: '#c48316', Green: '#36865e', Teal: '#24868c' };
@@ -38,6 +38,12 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
   const [picked, setPicked] = useState([]);
   const [menu, setMenu] = useState(null);
   const [newOpen, setNewOpen] = useState(false);
+  const [pins, setPins] = useState(() => { try { return JSON.parse(localStorage.getItem('slop.pins')) || []; } catch { return []; } });
+  const togglePin = (id) => setPins((p) => {
+    const next = p.includes(id) ? p.filter((x) => x !== id) : [id, ...p];
+    try { localStorage.setItem('slop.pins', JSON.stringify(next)); } catch {}
+    return next;
+  });
   const anchor = useRef(null);
   const order = [];
   const togglePick = (id) => { anchor.current = id; setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]); };
@@ -129,6 +135,7 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
   }
   const filtered = docs.filter((d) => query.trim()
     ? label(d).toLowerCase().includes(query.trim().toLowerCase()) : !byId.has(d.parentId));
+  const pinned = pins.map((id) => filtered.find((d) => d.id === id)).filter(Boolean);
   function row(d) {
     const nested = children.get(d.id) || [];
     order.push(d.id);
@@ -203,13 +210,19 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
               <button type="button" onClick={() => setPicked([])}>Clear</button>
             </div>
           )}
+          {!!pinned.length && (
+            <>
+              <div className="group-head"><h2><Pin className="pin-ico" />Pinned</h2></div>
+              {pinned.map(row)}
+            </>
+          )}
           <div className="group-head">
             <h2>Groups</h2>
             <Icon name="New group" onClick={() => newGroup()}><FolderPlus /></Icon>
           </div>
           {!groups.length && <button className="add-group" onClick={() => newGroup()}><Folder />Create group</button>}
           {groups.map((g) => {
-            const entries = filtered.filter((d) => files[d.id] === g.id);
+            const entries = filtered.filter((d) => files[d.id] === g.id && !pinned.some((p) => p.id === d.id));
             if (query && !entries.length) return null;
             const expanded = !!query || !collapsed.includes(g.id);
             return (
@@ -230,8 +243,9 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
             );
           })}
           <div className="group-head"><h2>{groups.length ? 'Ungrouped' : 'Drafts'}</h2></div>
-          {filtered.filter((d) => !groups.some((g) => g.id === files[d.id])).map(row)}
-          {!filtered.length && <p>No matching drafts</p>}
+          {filtered.filter((d) => !groups.some((g) => g.id === files[d.id]) && !pinned.some((p) => p.id === d.id)).map(row)}
+          {!filtered.length && !query && <div className="empty-note"><b>Nothing here yet</b>Start with New draft above.</div>}
+          {!filtered.length && !!query && <div className="empty-note"><b>No matches</b>Nothing is called “{query.trim()}”.</div>}
         </div>
         {error && !modal && <p role="alert">{error}</p>}
         {disk.available && <button className="folder" onClick={disk.show} aria-label="Home folder"
@@ -244,6 +258,7 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
         <div className="ctx" role="menu" style={{ left: Math.min(menu.x, innerWidth - 190), top: Math.min(menu.y, innerHeight - 150) }}
           onPointerDown={(e) => e.stopPropagation()}>
           <button role="menuitem" onClick={() => { select(menu.doc); setMenu(null); }}><FileText />Open</button>
+          <button role="menuitem" onClick={() => { togglePin(menu.doc.id); setMenu(null); }}>{pins.includes(menu.doc.id) ? <PinOff /> : <Pin />}{pins.includes(menu.doc.id) ? 'Unpin' : 'Pin to top'}</button>
           <button role="menuitem" onClick={() => { togglePick(menu.doc.id); setMenu(null); }}><Check />{picked.includes(menu.doc.id) ? 'Deselect' : 'Select'}</button>
           <button role="menuitem" onClick={() => { setModal({ type: 'move', doc: menu.doc }); setMenu(null); }}><Ellipsis />Options…</button>
           <button role="menuitem" className="danger" onClick={() => { const ids = picked.includes(menu.doc.id) ? picked : [menu.doc.id]; setMenu(null); trash(ids); }}>

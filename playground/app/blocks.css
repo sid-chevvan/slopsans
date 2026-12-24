@@ -239,3 +239,7 @@
 .writer.lines-compact .tiptap { line-height: 1.4; }
 .writer.lines-relaxed .tiptap { line-height: 1.95; }
 .writer.lines-relaxed .tiptap p { margin-block: .9em; }
+
+/* Block selection (Esc) */
+.tiptap.block-mode .ProseMirror-selectednode {outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:4px;border-radius:6px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.tiptap.block-mode ::selection {background:color-mix(in srgb,var(--accent) 24%,transparent)}

@@ -657,3 +657,14 @@ html[data-theme='dark'] .tk-cmd { color: #ff8589; } html[data-theme='dark'] .tk-
 .tex-files-add-wide { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 38px; border: 1px dashed var(--line); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
 .tex-files-add-wide:hover, .tex-files.is-over .tex-files-add-wide { background: var(--hover); border-color: var(--accent); }
 .tex-files-add-wide svg { width: 16px; height: 16px; }
+
+/* References panel */
+.tex-refs {width:min(420px,92vw);display:grid;gap:8px;padding:10px}
+.tex-ref-search, .tex-ref-form input, .tex-ref-form select {height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--hover);color:var(--ink);font:inherit;font-size:13px;outline:none;min-width:0}
+.tex-ref-search:focus, .tex-ref-form input:focus {border-color:var(--accent)}
+.tex-refs .tex-list {max-height:220px;overflow:auto;scrollbar-width:thin}
+.tex-refs .tex-list button {display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:baseline;text-align:left;width:100%}
+.tex-refs .tex-list button span {color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tex-ref-new summary {cursor:pointer;font-size:13px;font-weight:600;padding:4px 2px}
+.tex-ref-form {display:grid;gap:6px;margin-top:6px}
+.tex-ref-form > button {height:36px;border:0;border-radius:10px;background:var(--ink);color:var(--page);font:600 13px system-ui;cursor:pointer;min-height:0;justify-content:center}

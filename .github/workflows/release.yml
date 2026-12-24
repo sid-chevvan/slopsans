@@ -99,5 +99,8 @@ jobs:
           if gh release view "$v" >/dev/null 2>&1; then
             gh release upload "$v" assets/* --clobber
           else
-            gh release create "$v" assets/* --target "$GITHUB_SHA" --title "Slop Sans $v" --generate-notes
+            # Release notes: this version's section of CHANGELOG.md, then GitHub's generated "what's changed".
+            awk -v v="${{ needs.version.outputs.version }}" '/^## /{p=($2==v)} p&&!/^## /' CHANGELOG.md > notes.md
+            [ -s notes.md ] || echo "No changelog entry for $v." > notes.md
+            gh release create "$v" assets/* --target "$GITHUB_SHA" --title "Slop Sans $v" --notes-file notes.md --generate-notes
           fi

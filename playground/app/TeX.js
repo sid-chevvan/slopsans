@@ -800,7 +800,16 @@ export function TeXViewer({ text, assets = [], assetsLoaded = true, title = '' }
       </div>
       {showPage ? (
         <div key="page-body" className="tex-viewer-body tex-pagebody">
-          <article className="tex-page" style={{ '--tex-zoom': zoom }} dangerouslySetInnerHTML={{ __html: pageHtml }} />
+          <article className="tex-page" style={{ '--tex-zoom': zoom }} dangerouslySetInnerHTML={{ __html: pageHtml }} title="Double-click text to find it in the source"
+            onDoubleClick={(e) => {
+              if (e.target.closest('a')) return;
+              const sel = getSelection();
+              const word = sel && sel.toString().trim();
+              const block = e.target.closest('p,li,h1,h2,h3,h4,td,th,figcaption,blockquote,.titleblock div') || e.target;
+              const text = (block.textContent || '').replace(/\s+/g, ' ').trim();
+              const at = word ? Math.max(0, text.indexOf(word)) : 0;
+              window.slopTeX?.reveal(word ? text.slice(at, at + 60) : text.slice(0, 60));
+            }} />
           <div ref={docMath} hidden aria-hidden="true" />
         </div>
       ) : documentMode ? (
