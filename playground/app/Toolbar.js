@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { askInput, reportProblem } from './Problem';
 import { Extension } from '@tiptap/core';
 import Select from './Select';
 import { useEditorState } from '@tiptap/react';
@@ -133,23 +134,21 @@ export default function Toolbar({ editor, tex, children }) {
     return () => window.removeEventListener('keydown', key);
   }, []);
   function apply(command) {
+    if (tex && window.slopTeX && ['undo', 'redo'].includes(command)) { window.slopTeX[command](); return; }
     const chain = editor.chain().focus();
     if (command === 'link') {
-      const value = window.prompt(
-        'Link URL (leave blank to remove)',
-        editor.getAttributes('link').href || '',
-      );
-      if (value === null) return;
-      const url = value.trim();
-      chain.extendMarkRange('link');
-      if (!url) return chain.unsetLink().run();
-      const href = /^(https?:|mailto:|tel:)/i.test(url) ? url : 'https://' + url;
-      if (!URL.canParse(href)) return window.alert('Enter a valid link.');
-      if (editor.state.selection.empty && !editor.isActive('link'))
-        return chain
-          .insertContent({ type: 'text', text: url, marks: [{ type: 'link', attrs: { href } }] })
-          .run();
-      return chain.setLink({ href }).run();
+      askInput({ title: 'Link', message: 'Paste a web address. Leave it blank to remove the link.', placeholder: 'https://', value: editor.getAttributes('link').href || '', confirmLabel: 'Apply' }).then((value) => {
+        if (value === null) { editor.chain().focus().run(); return; }
+        const url = value.trim();
+        const c = editor.chain().focus().extendMarkRange('link');
+        if (!url) return c.unsetLink().run();
+        const href = /^(https?:|mailto:|tel:)/i.test(url) ? url : 'https://' + url;
+        if (!URL.canParse(href)) return reportProblem({ title: 'That link isn’t valid', message: 'Enter a web address like example.com.' });
+        if (editor.state.selection.empty && !editor.isActive('link'))
+          return c.insertContent({ type: 'text', text: url, marks: [{ type: 'link', attrs: { href } }] }).run();
+        return c.setLink({ href }).run();
+      });
+      return;
     }
     if (command === 'clear') return chain.unsetAllMarks().clearNodes().run();
     chain[command]().run();
@@ -167,18 +166,18 @@ export default function Toolbar({ editor, tex, children }) {
         <button
           title="Undo"
           aria-label="Undo"
-          disabled={!active.undo}
+          disabled={!tex && !active.undo}
           onClick={() => apply('undo')}
         >
-          <Undo2 />
+          <Undo2 />{tex && <span className="tb-label">Undo</span>}
         </button>
         <button
           title="Redo"
           aria-label="Redo"
-          disabled={!active.redo}
+          disabled={!tex && !active.redo}
           onClick={() => apply('redo')}
         >
-          <Redo2 />
+          <Redo2 />{tex && <span className="tb-label">Redo</span>}
         </button>
         {!tex && <Select label="Text style" value={active.level}
           options={[{ value: 0, label: 'Paragraph' }, ...[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: 'Heading ' + n }))]}
@@ -211,9 +210,9 @@ export default function Toolbar({ editor, tex, children }) {
           aria-label="Find and replace"
           title="Find and replace"
           aria-expanded={finding}
-          onClick={() => setFinding(!finding)}
+          onClick={() => (tex && window.slopTeX ? window.slopTeX.find() : setFinding(!finding))}
         >
-          <Search />
+          <Search />{tex && <span className="tb-label">Find</span>}
         </button>
       </div>
       {finding && (

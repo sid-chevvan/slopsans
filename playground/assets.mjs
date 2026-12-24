@@ -9,10 +9,6 @@ for (const file of [
   'Spare-Key.mp4',
   'Spare-Key.vtt',
   'poster.jpg',
-  'GeistAuto-Regular.woff2',
-  'GeistAuto-OFL.txt',
-  'GeistAuto-typos-LICENSE.txt',
-  'GeistAuto-SymSpell-LICENSE.txt',
 ]) {
   await copyFile('../dist/' + file, 'public/' + file);
 }

@@ -163,15 +163,26 @@ export default function Spelling({ editor, enabled, edit, notice }) {
         setMenu(suggestion);
       }
     };
+    // Corrected words get a soft blue highlight for about 3 seconds, then it's gone.
+    let fadeTimer;
+    function flash(spans) {
+      clearTimeout(fadeTimer);
+      const ranges = new Highlight();
+      for (const s of spans) ranges.add(rangeFor(view, s));
+      CSS.highlights.set('corrected', ranges);
+      fadeTimer = setTimeout(() => CSS.highlights.delete('corrected'), 3000);
+    }
     function accept(i) {
       if (!suggestion?.choices[i] || !current) return;
       const {word,from,to} = current;
       const {state} = editor;
       if (state.doc.textBetween(from,to) !== word) return hide();
-      const transaction = state.tr.insertText(suggestion.choices[i],from,to);
+      const choice = suggestion.choices[i];
+      const transaction = state.tr.insertText(choice,from,to);
       hide();
       view.dispatch(transaction.scrollIntoView());
       view.focus();
+      flash([{ from, to: from + choice.length }]);
     }
     function ignore(persist) {
       if (!current) return;
@@ -196,17 +207,45 @@ export default function Spelling({ editor, enabled, edit, notice }) {
         worker.removeEventListener('message',once);
         const tr = editor.state.tr;
         let n = 0;
+        const done = [];
         for (const m of [...matches].sort((a,b) => b.from-a.from)) {
           const fix = data.fixes[m.word];
-          if (fix && editor.state.doc.textBetween(m.from,m.to) === m.word) { tr.insertText(fix,m.from,m.to); n++; }
+          if (fix && editor.state.doc.textBetween(m.from,m.to) === m.word) { tr.insertText(fix,m.from,m.to); n++; done.push({ from: m.from, to: m.from + fix.length, delta: fix.length - (m.to - m.from) }); }
         }
-        if (n) { view.dispatch(tr); notice('Fixed '+n+(n===1?' typo':' typos')); } else notice('No safe fixes found');
+        if (n) {
+          view.dispatch(tr);
+          let shift = 0;
+          flash(done.reverse().map((d) => { const s = { from: d.from + shift, to: d.to + shift }; shift += d.delta; return s; })); notice('Fixed '+n+(n===1?' typo':' typos')); } else notice('No safe fixes found');
       };
       worker.addEventListener('message',once);
       worker.postMessage({fix:words,id});
     }
     dom.addEventListener('fix-typos',fixAll);
     api.current = {accept,ignore};
+    let contextId = 0;
+    dom.slopSpell = {
+      at(x,y) {
+        const hit = view.posAtCoords({left:x,top:y});
+        return hit ? matches.find(m => m.from <= hit.pos && m.to >= hit.pos) || null : null;
+      },
+      suggest(word) {
+        return new Promise(resolve => {
+          const id = --contextId;
+          const done = (list) => { worker.removeEventListener('message',on); resolve(list); };
+          const on = ({data}) => { if (data.suggestions && data.id === id) done(data.suggestions); };
+          worker.addEventListener('message',on);
+          worker.postMessage({word,id});
+          setTimeout(() => done([]),1500);
+        });
+      },
+      replace(m,word) {
+        const {state} = editor;
+        if (state.doc.textBetween(m.from,m.to) !== m.word) return;
+        view.dispatch(state.tr.insertText(word,m.from,m.to));
+        view.focus();
+      },
+      ignore(m,persist) { current = m; ignore(persist); },
+    };
     function key(e) {
       if (e.isComposing || e.target !== dom || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey ||
         document.querySelector('.commands,dialog[open],.formula')) return;
@@ -249,7 +288,8 @@ export default function Spelling({ editor, enabled, edit, notice }) {
       paper.removeEventListener('scroll',hide);
       window.removeEventListener('resize',hide);
       editor.off('transaction',changed);
-      CSS.highlights.delete(highlight);
+      CSS.highlights.delete(highlight); CSS.highlights.delete('corrected'); clearTimeout(fadeTimer);
+      delete dom.slopSpell;
       api.current = null;
       next.current = null;
       setMenu(null);

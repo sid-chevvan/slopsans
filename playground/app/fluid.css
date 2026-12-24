@@ -219,3 +219,72 @@ html, body, .workspace, .paper, .library, .files, .commands, .commands .results,
 .breadcrumb::-webkit-scrollbar, .writer .toolbar::-webkit-scrollbar, .selection-tools > div::-webkit-scrollbar,
 .agent-snippet pre::-webkit-scrollbar, .formula .result::-webkit-scrollbar {display:none;height:0;width:0}
 *::-webkit-scrollbar:horizontal {height:0;display:none}
+
+/* Own right-click menu */
+.context-menu {position:fixed;z-index:200;min-width:200px;max-width:320px;padding:6px;background:var(--page);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 34px #14152633;animation:surface-in 140ms var(--ease);font-size:13.5px}
+.context-menu button {display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;padding:7px 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.context-menu button:hover:not(:disabled) {background:var(--hover)}
+.context-menu button:disabled {color:var(--muted);cursor:default;opacity:.7}
+.context-menu button[data-strong] {font-weight:600}
+.context-menu kbd {font:inherit;font-size:12px;color:var(--muted)}
+.context-menu hr {border:0;border-top:1px solid var(--line);margin:5px 4px}
+
+/* Error popup */
+.problem-pop {position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:#0b0c0f55;animation:surface-in 140ms var(--ease)}
+.problem-card {width:min(440px,calc(100vw - 32px));max-height:80vh;overflow-y:auto;scrollbar-width:thin;background:var(--page);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px 24px 18px;box-shadow:0 24px 70px #0007}
+.problem-card > svg {width:30px;height:30px;color:#e5484d;margin-bottom:8px}
+.problem-card h2 {margin:0 0 8px;font-size:17px;font-weight:650;line-height:1.3}
+.problem-card p {margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--ink)}
+.problem-card .problem-hint {color:var(--muted)}
+.problem-card ul {margin:0 0 10px;padding-left:20px;font-size:13.5px;line-height:1.5}
+.problem-card details {margin:6px 0 4px;font-size:12px;color:var(--muted)} .problem-card summary {cursor:pointer}
+.problem-card code {display:block;margin-top:6px;padding:8px 10px;background:var(--hover);border-radius:8px;font:12px/1.45 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.problem-actions {display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px;color:var(--muted);font-size:12.5px}
+.problem-actions button {min-width:84px;height:34px;border:0;border-radius:10px;background:var(--ink);color:var(--page);font:inherit;font-weight:600;cursor:pointer}
+
+.ask-card h2 {margin-bottom:6px}
+.ask-input {width:100%;box-sizing:border-box;height:36px;margin:6px 0 2px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--hover);color:var(--ink);font:inherit;font-size:14px;outline:none}
+.ask-input:focus {border-color:var(--ink)}
+.problem-actions button.ask-cancel {background:var(--hover);color:var(--ink);font-weight:550}
+.problem-actions button.ask-danger {background:#e5484d;color:#fff}
+.problem-actions button:focus-visible {outline:2px solid var(--ink);outline-offset:2px}
+
+.ask-card .problem-actions {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.ask-card .problem-actions button {width:100%;min-width:0;height:42px;border-radius:12px;font-size:14px;position:relative;overflow:hidden;user-select:none;touch-action:none}
+.problem-actions button.ask-danger {background:#e5484d2e;color:#ff6b70}
+.ask-danger span {position:relative;z-index:1}
+.ask-fill {position:absolute;inset:0;background:#e5484d;transform:scaleX(0);transform-origin:left;transition:transform 160ms ease-out}
+.ask-danger.holding {color:#fff}
+.ask-danger.holding .ask-fill {transform:scaleX(1);transition:transform var(--hold) linear}
+.problem-pop .problem-actions button {display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:0;padding:0 16px;min-height:0}
+.problem-pop .problem-actions button.ask-cancel:hover {color:var(--ink);background:var(--line)}
+.problem-pop .problem-actions button.ask-danger:hover:not(.holding) {color:#ff6b70;background:#e5484d3d}
+.problem-pop .problem-actions button.ask-danger.holding, .problem-pop .problem-actions button.ask-danger.holding:hover {color:#fff}
+.problem-pop .problem-actions button:not(.ask-cancel):not(.ask-danger):hover {color:var(--page)}
+.ask-danger span {display:block;width:100%;text-align:center}
+
+.problem-pop.closing {animation:ask-fade 260ms var(--ease) forwards}
+.problem-pop.closing .ask-card {animation:ask-out 260ms var(--ease) forwards}
+@keyframes ask-fade {to {opacity:0}}
+@keyframes ask-out {to {transform:scale(.96) translateY(6px);opacity:0}}
+.problem-pop .problem-actions button.ask-danger.finished {background:#30a46c;color:#fff;transition:background 220ms ease}
+.problem-pop .problem-actions button.ask-danger.finished .ask-fill {background:#30a46c}
+.ask-done {display:inline-flex !important;align-items:center;justify-content:center;gap:7px;animation:ask-pop 320ms cubic-bezier(.3,1.6,.5,1)}
+.ask-done svg {width:17px;height:17px;stroke-dasharray:24;stroke-dashoffset:24;animation:ask-check 320ms 80ms ease-out forwards}
+@keyframes ask-pop {from {transform:scale(.8);opacity:0} to {transform:none;opacity:1}}
+@keyframes ask-check {to {stroke-dashoffset:0}}
+
+/* New draft: one button, then Text or LaTeX */
+.library nav .new-draft {display:grid;gap:3px}
+.library nav .new-draft > button {width:100%;background:var(--active);color:var(--accent);font-weight:600}
+.library nav .new-draft > button:hover {background:color-mix(in srgb,var(--active) 88%,var(--accent))}
+.library nav .new-draft .chev {margin-left:auto;transition:transform 180ms var(--ease)}
+.library nav .new-draft[data-open=true] .chev {transform:rotate(180deg)}
+.new-choices {display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:2px 0 4px;animation:surface-in 140ms var(--ease)}
+.library nav .new-choices button {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;height:auto;min-height:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--page);color:var(--ink);font-weight:600;font-size:13.5px;text-align:left}
+.library nav .new-choices button svg {margin-bottom:4px;color:var(--accent)}
+.library nav .new-choices button small {font-size:11.5px;font-weight:450;color:var(--muted)}
+.library nav .new-choices button:hover, .library nav .new-choices button:focus-visible {background:var(--hover);border-color:var(--accent);color:var(--ink);outline:none}
+
+::highlight(corrected) {background-color:#3285ef33;color:inherit}
+@media print {::highlight(corrected){background:none}}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { askConfirm } from './Problem';
 import {
   Monitor, Check, ChevronRight, Ellipsis, FileCode2, FileText, FileUp, Folder, FolderPlus,
-  Palette, PanelLeft, Plus, FolderOpen, Search, SquarePen, Trash2, X,
+  Palette, PanelLeft, Plus, ChevronDown, FolderOpen, Search, SquarePen, Trash2, X,
 } from './Icons';
 
 const colors = { Blue: '#4775da', Plum: '#9966bd', Rose: '#cd5177', Amber: '#c48316', Green: '#36865e', Teal: '#24868c' };
@@ -36,6 +37,7 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
   const [modal, setModal] = useState(null);
   const [picked, setPicked] = useState([]);
   const [menu, setMenu] = useState(null);
+  const [newOpen, setNewOpen] = useState(false);
   const anchor = useRef(null);
   const order = [];
   const togglePick = (id) => { anchor.current = id; setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]); };
@@ -52,9 +54,9 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
     window.addEventListener('pointerdown', off); window.addEventListener('keydown', esc); window.addEventListener('blur', off);
     return () => { window.removeEventListener('pointerdown', off); window.removeEventListener('keydown', esc); window.removeEventListener('blur', off); };
   }, [menu]);
-  function trash(ids) {
+  async function trash(ids) {
     if (!ids.length) return;
-    if (removeMany(ids) !== false) setPicked([]);
+    if (await removeMany(ids) !== false) setPicked([]);
   }
   const [folded, setFolded] = useState(() => {
     try { return JSON.parse(localStorage.getItem('slop.folded')) || {}; } catch { return {}; }
@@ -108,8 +110,8 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
     store({ groups: updated, files: modal.file ? { ...files, [modal.file]: group.id } : files });
   }
 
-  function removeGroup() {
-    if (!confirm('Remove this group? Its drafts will stay in your library.')) return;
+  async function removeGroup() {
+    if (!await askConfirm({ title: 'Remove this group?', message: 'Its drafts will stay in your library.', danger: true, confirmLabel: 'Remove' })) return;
     store({
       groups: groups.filter((g) => g.id !== modal.id),
       files: Object.fromEntries(Object.entries(files).filter(([, id]) => id !== modal.id)),
@@ -176,8 +178,17 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
           <Icon name="Close sidebar" onClick={toggle}><PanelLeft /></Icon>
         </header>
         <nav>
-          <button onClick={() => { setQuery(''); create(false); }}><SquarePen />New draft</button>
-          <button onClick={() => { setQuery(''); create(true); }}><FileCode2 />New TeX draft</button>
+          <div className="new-draft" data-open={newOpen}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setNewOpen(false); }}
+            onKeyDown={(e) => { if (e.key === 'Escape' && newOpen) { e.stopPropagation(); setNewOpen(false); } }}>
+            <button aria-expanded={newOpen} aria-haspopup="menu" onClick={() => setNewOpen((o) => !o)}><SquarePen />New draft<ChevronDown className="chev" /></button>
+            {newOpen && (
+              <div className="new-choices" role="menu">
+                <button role="menuitem" autoFocus onClick={() => { setNewOpen(false); setQuery(''); create(false); }}><SquarePen />Text<small>Write freely</small></button>
+                <button role="menuitem" onClick={() => { setNewOpen(false); setQuery(''); create(true); }}><FileCode2 />LaTeX<small>Papers &amp; math</small></button>
+              </div>
+            )}
+          </div>
           {disk.available && <button onClick={openDisk} title="Open and save in place (Ctrl+O)"><FolderOpen />Open file</button>}
           <button onClick={() => { setQuery(''); importFile(); }} title="Import .txt, .md or .tex"><FileUp />Import file</button>
           <label className="search"><Search /><input type="search" aria-label="Search drafts"

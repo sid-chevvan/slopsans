@@ -1,18 +1,21 @@
 // A fresh worker and in-memory file system for each compilation.
-importScripts('busytex_pipeline.js');
+importScripts('busytex_pipeline.js', 'busytex_biber.js');
 
-self.onmessage = async ({ data: { text, engine } }) => {
+self.onmessage = async ({ data: { text, engine, files = [] } }) => {
   try {
     const packages = ['texlive-basic.js', 'texlive-recommended.js', 'texlive-extra.js'];
     const pipeline = new BusytexPipeline(
       'busytex.js', 'busytex.wasm', packages, [packages[0]], [],
       () => {}, () => {}, true, BusytexPipeline.ScriptLoaderWorker,
+      'biber.js', 'biber.wasm', 'biber.data',
     );
     const runtime = await pipeline.Module;
+    const extras = files.map((file) => ({ path: file.name, contents: file.bytes }));
     let result;
     if (engine === 'Plain TeX') {
       runtime.FS.chdir(pipeline.project_dir);
       runtime.FS.writeFile('main.tex', text);
+      for (const extra of extras) runtime.FS.writeFile(extra.path, extra.contents);
       result = runtime.callMainWithRedirects([
         'pdflatex', '--ini', '--no-shell-escape', '--interaction=nonstopmode',
         '--halt-on-error', '--jobname=main', '--output-format=pdf',
@@ -27,8 +30,8 @@ self.onmessage = async ({ data: { text, engine } }) => {
         LuaLaTeX: 'luahbtex_bibtex8',
       };
       result = await pipeline.compile(
-        [{ path: 'main.tex', contents: text }], 'main.tex',
-        false, false, false, true, 'silent', drivers[engine], null, '', false,
+        [{ path: 'main.tex', contents: text }, ...extras], 'main.tex',
+        null, null, null, true, 'silent', drivers[engine], null, '', false,
       );
     }
     if (result.exit_code !== 0 || !result.pdf?.length) {

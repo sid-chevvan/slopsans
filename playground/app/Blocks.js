@@ -1,3 +1,4 @@
+import { askConfirm } from './Problem';
 import { Extension, Node, createBlockMarkdownSpec } from '@tiptap/core';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
@@ -139,7 +140,7 @@ const Columns = Node.create({
   },
 });
 
-export function changeColumns(editor, action) {
+export function changeColumns(editor, action, confirmed) {
   const parent = ancestor(editor, 'columns');
   if (!parent) return;
   const { node, pos, depth } = parent;
@@ -150,7 +151,11 @@ export function changeColumns(editor, action) {
   if (action === 'add' && parts.length < 5) {
     parts.splice(++next, 0, schema.nodeFromJSON(column()));
   } else if (action === 'remove') {
-    if (parts[index].textContent && !confirm('Delete this column and its contents?')) return;
+    if (parts[index].textContent && !confirmed) {
+      askConfirm({ title: 'Delete this column?', message: 'Its contents will be deleted too.', danger: true, confirmLabel: 'Delete' })
+        .then((yes) => { if (yes) changeColumns(editor, action, true); });
+      return;
+    }
     parts.splice(index, 1);
     next = Math.min(index, parts.length - 1);
   } else if (action === 'left' || action === 'right') {

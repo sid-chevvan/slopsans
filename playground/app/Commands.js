@@ -1,3 +1,4 @@
+import { effectList } from './Effects';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useEditorState } from '@tiptap/react';
 import DragHandle from '@tiptap/extension-drag-handle-react';
@@ -154,6 +155,9 @@ function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice }, 
   format('Inline code', CodeXml, 'toggleCode', 'monospaced');
   format('Superscript', Superscript, 'toggleSuperscript', 'power');
   format('Subscript', Subscript, 'toggleSubscript', 'index');
+  for (const [kind, name, keys] of effectList) add('Text effects', name, Type,
+    () => e.chain().focus().toggleMark('effect', { kind }).run(), keys + ' effect style', '', );
+  add('Text effects', 'Remove text effects', Eraser, () => e.chain().focus().unsetMark('effect').run(), 'clear effects reset');
   add('Formatting', 'Link', Link2, () => active('[aria-label="Link"]'), 'url hyperlink', 'Ctrl+K');
   add('Formatting', 'Remove link', Link2Off, command('unsetLink'), 'unlink');
   add('Formatting', 'Remove formatting', Eraser, () => e.chain().unsetAllMarks().clearNodes().run(), 'plain clear styles reset');
@@ -178,6 +182,10 @@ function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice }, 
   }
   add('Page layout', doc.small ? 'Normal text size' : 'Small text', CaseSensitive, () => edit({small:!doc.small}), 'small text');
   add('Page layout', doc.wide ? 'Standard width' : 'Full width', Maximize2, () => edit({wide:!doc.wide}), 'wide full width');
+  add('Page layout', 'Focus mode', Type, () => edit({focus:!doc.focus}), 'focus dim paragraph concentrate', doc.focus?'On':'Off');
+  add('Page layout', 'Typewriter scrolling', Type, () => edit({typewriter:!doc.typewriter}), 'typewriter center cursor', doc.typewriter?'On':'Off');
+  add('Page layout', 'Line spacing: ' + (doc.lines === 'compact' ? 'Compact' : doc.lines === 'relaxed' ? 'Relaxed' : 'Normal'), AlignLeft,
+    () => edit({lines: doc.lines === 'compact' ? 'relaxed' : doc.lines === 'relaxed' ? '' : 'compact'}), 'line height spacing leading');
   add('Page layout', 'Breadcrumb', BetweenHorizontalStart, () => edit({breadcrumb:!doc.breadcrumb}), 'page path', doc.breadcrumb?'On':'');
   add('Editing', 'Fix all typos', SpellCheck, () => e.view.dom.dispatchEvent(new CustomEvent('fix-typos')), 'typos spelling autocorrect fix all');
   add('Page layout', 'Show corrected spelling (Geist Auto)', CaseSensitive, () => {

@@ -218,3 +218,24 @@
 /* On an empty block the insert options come first, then the usual actions */
 .writer .commands:has(.insert-block) > label {order:-3}
 .writer .commands:has(.insert-block) .insert-block {order:-2;border-top:0;margin-top:0;border-bottom:1px solid var(--line);margin-bottom:4px}
+
+/* Text effects */
+.tiptap [data-effect='smallcaps'] { font-variant-caps: all-small-caps; letter-spacing: .04em; }
+.tiptap [data-effect='uppercase'] { text-transform: uppercase; letter-spacing: .02em; }
+.tiptap [data-effect='spaced'] { letter-spacing: .18em; }
+.tiptap [data-effect='shadow'] { text-shadow: 0 2px 5px color-mix(in srgb, currentColor 35%, transparent); }
+.tiptap [data-effect='glow'] { text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 90%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent); }
+.tiptap [data-effect='wavy'] { text-decoration: underline wavy #e5484d; text-underline-offset: 4px; }
+.tiptap [data-effect='dotted'] { text-decoration: underline dotted currentColor; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.tiptap [data-effect='gradient'] { background: linear-gradient(90deg, #e5484d, #f5a623, #3e63dd, #8e4ec6); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+.tiptap [data-effect='outline'] { -webkit-text-stroke: 1px currentColor; -webkit-text-fill-color: transparent; }
+.tiptap [data-effect='blur'] { filter: blur(6px); transition: filter .2s; border-radius: 4px; cursor: pointer; }
+.tiptap [data-effect='blur']:hover { filter: none; }
+
+/* Focus mode and spacing */
+.writer.focus-mode .tiptap > :not(.is-current) { opacity: .32; transition: opacity .25s var(--ease); }
+.writer.focus-mode .tiptap > .is-current { opacity: 1; transition: opacity .25s var(--ease); }
+.writer.typewriter .body { padding-bottom: 45vh; }
+.writer.lines-compact .tiptap { line-height: 1.4; }
+.writer.lines-relaxed .tiptap { line-height: 1.95; }
+.writer.lines-relaxed .tiptap p { margin-block: .9em; }

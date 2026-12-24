@@ -116,6 +116,13 @@ sealed partial class Writer : Form {
             core.Settings.IsPasswordAutosaveEnabled=false;
             core.Settings.AreHostObjectsAllowed=false;
             core.Settings.IsWebMessageEnabled=true;
+            core.Settings.AreDefaultContextMenusEnabled=false;
+            core.Settings.AreDevToolsEnabled=false;
+            core.PermissionRequested+=(s,a)=>{
+                bool ours=false;
+                try{ours=new Uri(a.Uri).Host==Host;}catch{}
+                a.State=(ours&&a.PermissionKind==CoreWebView2PermissionKind.ClipboardRead)?CoreWebView2PermissionState.Allow:CoreWebView2PermissionState.Deny;
+            };
             core.WebMessageReceived+=Files;
             await core.AddScriptToExecuteOnDocumentCreatedAsync("if (location.href === 'https://slopsans.example/index.html') window.slopDesktop=true;");
             core.SetVirtualHostNameToFolderMapping(Host,Path.Combine(root,"editor"),CoreWebView2HostResourceAccessKind.Deny);

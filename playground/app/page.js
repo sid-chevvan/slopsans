@@ -10,6 +10,7 @@ import {
   LoaderCircle,
   Save,
   FileText,
+  FileDown,
   Copy,
   Download,
   Printer,
@@ -26,16 +27,22 @@ import Agents from './Agents';
 import { getSchema } from '@tiptap/core';
 import Sidebar, { label } from './Sidebar';
 import Tooltip from './Tooltip';
+import ContextMenu from './ContextMenu';
+import ProblemPopup, { humanize, reportProblem, askConfirm } from './Problem';
 import { formatting, insertBlock } from './Blocks';
 import Commands from './Commands';
 import './blocks.css';
 import './workspace.css';
 import './fluid.css';
+import './tex.css';
 import Spelling from './Spelling';
 import { useTheme } from './Theme';
 import Toolbar, { SearchExtension } from './Toolbar';
-import { Compile, MathButton, MathPreview, texDraft, texExtensions } from './TeX';
+import { TeXEditor } from './TeXCode';
+import { Compile, MathButton, TeXFilesMenu, TeXWorkspace, startTeXCompile, texDraft, texExtensions } from './TeX';
+import { deleteTeXAssets, latexProjectZip, useTeXAssets } from './tex-assets';
 import { Equation, EquationTools } from './Equation';
+import { Effect, Focus } from './Effects';
 import Signal from './Signal';
 import { examples } from './examples';
 
@@ -43,6 +50,8 @@ const extensions = [
   StarterKit.configure({ dropcursor: false, codeBlock: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, link: { openOnClick: false } }),
   ...formatting,
   Equation,
+  Effect,
+  Focus,
   Markdown,
   SearchExtension,
 ];
@@ -295,11 +304,12 @@ export default function Playground() {
     open(page);
   }
 
-  function remove() {
+  async function remove() {
     if (files.details(doc.id).pending) {files.flushAll();return;}
     const children = others.some((d) => d.parentId === doc.id);
     const linked = !!files.details(doc.id).path;
-    if (!confirm(linked ? 'Remove this draft from the sidebar? Its file will stay on disk.' : children ? 'Delete this page? Its subpages will remain as top-level drafts.' : 'Delete this draft? This can’t be undone.')) return;
+    if (!await askConfirm({ title: linked ? 'Remove from sidebar?' : 'Delete this ' + (children ? 'page' : 'draft') + '?', danger: true, confirmLabel: linked ? 'Remove' : 'Delete',
+      message: linked ? 'Remove this draft from the sidebar? Its file will stay on disk.' : children ? 'Its subpages will remain as top-level drafts.' : 'This can’t be undone.' })) return;
     try {
       const stored = JSON.parse(localStorage.getItem(prefix + doc.id));
       if (stored && stored.saved !== doc.saved) {
@@ -308,6 +318,7 @@ export default function Playground() {
       }
       localStorage.removeItem(prefix + doc.id);
       files.forget(doc.id);
+      deleteTeXAssets(doc.id);
     } catch {
       setError('Can’t delete from the app’s storage.');
       return;
@@ -316,17 +327,18 @@ export default function Playground() {
     save(others[0] || draft(), others.slice(1));
   }
 
-  function removeMany(ids) {
+  async function removeMany(ids) {
     const set = new Set(ids), list = latest.current;
     const picked = list.filter((d) => set.has(d.id));
     if (!picked.length) return false;
     if (picked.some((d) => files.details(d.id).pending)) { files.flushAll(); return false; }
     const linked = picked.filter((d) => files.details(d.id).path).length;
     const name = picked.length === 1 ? 'this draft' : picked.length + ' drafts';
-    if (!confirm(`Delete ${name}? This can’t be undone.` + (linked ? ' Files saved on disk will stay there.' : '')
-      + (picked.some((d) => list.some((o) => o.parentId === d.id && !set.has(o.id))) ? ' Their subpages will remain as top-level drafts.' : ''))) return false;
+    if (!await askConfirm({ title: `Delete ${name}?`, danger: true, confirmLabel: 'Delete',
+      message: 'This can’t be undone.' + (linked ? ' Files saved on disk will stay there.' : '')
+      + (picked.some((d) => list.some((o) => o.parentId === d.id && !set.has(o.id))) ? ' Their subpages will remain as top-level drafts.' : '') })) return false;
     try {
-      for (const d of picked) { localStorage.removeItem(prefix + d.id); files.forget(d.id); }
+      for (const d of picked) { localStorage.removeItem(prefix + d.id); files.forget(d.id); deleteTeXAssets(d.id); }
     } catch {
       setError('Can’t delete from the app’s storage.');
       return false;
@@ -405,6 +417,8 @@ export default function Playground() {
     <div className="workspace" data-theme={theme}>
       {appearance.tiles}
       <Tooltip />
+      <ContextMenu />
+      <ProblemPopup />
       <Agents />
       {files.dialog}
       <Writer key={session} {...{ doc, docs, edit, open, createChild, files, openDisk, remove, removeMany, error, show, setShow, sidebar, toggle, saving, theme }}
@@ -416,6 +430,13 @@ export default function Playground() {
 function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, removeMany, error, show, setShow, sidebar, toggle, saving, theme, appearance }) {
   const [menu, setMenu] = useState('');
   const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState('');
+  useEffect(() => { if (error) reportProblem(humanize(error)); }, [error]);
+  useEffect(() => { if (actionError) { reportProblem(humanize(actionError, 'That didn’t work')); setActionError(''); } }, [actionError]);
+  const diskError = doc ? files.details(doc.id).error : '';
+  useEffect(() => { if (diskError) reportProblem({ ...humanize(diskError, 'Your file couldn’t be saved'), hint: 'Your text is still in the editor. Use “Save a copy” in the banner, or Export, so nothing is lost.' }); }, [diskError]);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const texAssets = useTeXAssets(doc.id, !!doc.tex);
   const file = useRef(null);
   const [preview, setPreview] = useState(!!doc.tex);
   const [initialContent] = useState(() => {
@@ -587,6 +608,42 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  function downloadBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function exportPDF() {
+    if (exportingPdf) return;
+    if (process.env.NEXT_PUBLIC_BUSY_TEX !== '1') {
+      setNotice('Choose “Save as PDF” as the destination');
+      window.print();
+      return;
+    }
+    setExportingPdf(true);
+    setActionError('');
+    setNotice('Compiling PDF…');
+    try {
+      const savedEngine = localStorage.getItem('slop.tex.engine') || 'pdfLaTeX';
+      const engine = ['pdfLaTeX', 'XeLaTeX', 'LuaLaTeX', 'Plain TeX'].includes(savedEngine) ? savedEngine : 'pdfLaTeX';
+      const job = startTeXCompile({ text, engine, assets: texAssets.assets });
+      const pdf = await job.promise;
+      download('pdf', pdf);
+      setNotice('PDF exported');
+    } catch (err) {
+      setNotice('');
+      setActionError(err?.message || 'Compilation failed.');
+    } finally {
+      setExportingPdf(false);
+    }
+  }
+  function exportProject() {
+    if (!texAssets.assets.length) return;
+    downloadBlob(latexProjectZip(text, texAssets.assets), (doc.title.trim() || 'Untitled') + '.zip');
+    setNotice('LaTeX project exported');
+  }
   async function loadFile(e) {
     const selected = e.target.files[0];
     if (!selected) return;
@@ -598,147 +655,198 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
       if (/\.(md|markdown)$/i.test(selected.name)) next.content = new MarkdownManager({ extensions }).parse(content);
       open(next);
     } catch {
-      setNotice('Couldn’t import this file.');
+      reportProblem({ title: 'That file couldn’t be opened', message: `Slop Sans couldn’t read “${selected.name}”.`, hint: 'It opens .md, .txt and .tex files. Check that the file isn’t open in another program.' });
     }
   }
+  const mainClass = 'writer' + (doc.tex ? ' tex-mode' : '') + (doc.wide ? ' wide' : '') + (doc.nowrap ? ' no-wrap' : '') + (doc.small ? ' small-type' : '') + (doc.focus ? ' focus-mode' : '') + (doc.typewriter ? ' typewriter' : '') + (doc.lines ? ' lines-' + doc.lines : '');
+  const tools = (
+    <Toolbar editor={editor} tex={doc.tex}>
+      {doc.tex && process.env.NEXT_PUBLIC_BUSY_TEX === '1' && (
+        <Compile text={text} download={download} />
+      )}
+      {doc.tex ? <><TeXFilesMenu editor={editor} {...texAssets} /><MathButton preview={preview} setPreview={setPreview} /></> : <EquationTools editor={editor} />}
+    </Toolbar>
+  );
+  const headerBar = (
+    <header>
+      {!sidebar && (
+        <button aria-label="Open sidebar" title="Open sidebar" onClick={toggle}><PanelLeft /></button>
+      )}
+      <button className="save" onClick={() => edit({})} aria-label="Save draft"
+        title={disk.path || 'Save locally (Ctrl+S)'} aria-busy={busy}>
+        {unsaved ? <Save /> : busy ? <LoaderCircle className="spin" /> : <Check />}
+        <span aria-live="polite">{disk.error ? 'Retry' : unsaved ? 'Save' : busy ? 'Saving…' : 'Saved'}</span>
+      </button>
+      <input hidden ref={file} type="file" accept=".txt,.md,.markdown,.tex,.ltx,.latex" onChange={loadFile} />
+      <div className="spacer" />
+      {appearance.button}
+      {dropdown(
+        'Examples',
+        BookOpen,
+        Object.entries(examples).map(([label, sample], i) => {
+          const Icon = icons[i];
+          return (
+            <button key={label} onClick={() => open(draft(sample.title, sample.text))}>
+              <Icon />
+              {label}
+            </button>
+          );
+        }),
+      )}
+      {dropdown(
+        'Export',
+        Download,
+        <>
+          <button
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(text);
+                setNotice('Text copied');
+              } catch {
+                reportProblem(humanize('clipboard'));
+              }
+            }}
+          >
+            <Copy />
+            Copy text
+          </button>
+          {doc.tex && (
+            <button disabled={exportingPdf} onClick={exportPDF}>
+              <FileDown />
+              {exportingPdf ? 'Compiling PDF…' : process.env.NEXT_PUBLIC_BUSY_TEX === '1' ? 'Compiled PDF' : 'PDF (page preview)'}
+            </button>
+          )}
+          {formats.tex && <button onClick={() => download('tex', doc.tex ? text : latexDocument(editor.getJSON()))}>
+            <FileText />
+            {doc.tex ? 'TeX source' : 'LaTeX document'}
+          </button>}
+          {doc.tex && texAssets.assets.length > 0 && (
+            <button onClick={exportProject}>
+              <FileText />
+              LaTeX project (.zip)
+            </button>
+          )}
+          {formats.md && <button onClick={() => download('md', editor.getMarkdown())}>
+            <FileText />
+            Markdown
+          </button>}
+          {formats.word && <button onClick={() => downloadAs('doc', 'application/msword', wordHtml())}>
+            <FileText />
+            Word
+          </button>}
+          {formats.html && <button onClick={() => downloadAs('html', 'text/html', wordHtml(true))}>
+            <FileText />
+            HTML
+          </button>}
+          <button onClick={() => download('txt', text)}>
+            <FileText />
+            Plain text
+          </button>
+          <button onClick={() => window.print()}>
+            <Printer />
+            Print or save PDF
+          </button>
+          <a href="/SlopSans.ttf" download>
+            <Download />
+            Download font
+          </a>
+        </>,
+      )}
+    </header>
+  );
+  const alerts = (disk.error || files.warning) && (
+    <div className="save-error" role="alert">
+      {disk.error || files.warning}
+      {disk.error && <button onClick={() => {
+        if (!files.home) return files.show();
+        const next = { ...doc, id:crypto.randomUUID(), saved:undefined, autoTitle:false, title:(doc.title || 'Untitled') + ' (copy)' };
+        files.forget(doc.id);
+        open(next);
+      }}>Save a copy</button>}
+    </div>
+  );
+  const crumb = (ancestors.length > 0 || doc.breadcrumb) && (
+    <nav className="breadcrumb" aria-label="Parent pages">
+      {ancestors.map((d) => <button key={d.id} onClick={() => open(d)}>{label(d)}</button>)}
+      <span>{label(doc)}</span>
+    </nav>
+  );
+  const titleField = (
+    <input
+      aria-label="Document title"
+      placeholder="Untitled"
+      value={doc.title}
+      title={doc.autoTitle ? 'From the first line. Type to rename.' : 'Clear the title to use the first line.'}
+      onFocus={(e) => { if (doc.autoTitle) e.target.select(); }}
+      onChange={(e) => edit({ title: e.target.value, autoTitle: false })}
+      onBlur={() => {
+        if (!doc.title.trim() && !doc.autoTitle) edit({ title: withAutoTitle(doc).title, autoTitle: true });
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') editor.commands.focus('start');
+      }}
+    />
+  );
+  const subpages = children.map((child) => (
+    <button key={child.id} className="page-link" onClick={() => open(child)}>{label(child)}</button>
+  ));
+  const editorBody = (
+    <EditorContent
+      editor={editor}
+      className={'body' + (show ? '' : ' plain') + (editor.isEmpty ? ' empty' : '')}
+    />
+  );
+  const texBody = doc.tex ? (
+    <>
+      <TeXEditor editor={editor} assets={texAssets.assets} name={doc.title} extra={tools} />
+      <div hidden aria-hidden="true">{editorBody}</div>
+    </>
+  ) : null;
+  const footerBar = (
+    <footer>
+      <span className="count" title={text.length + ' characters'}>
+        {words.toLocaleString('en-US')} {words === 1 ? 'word' : 'words'}{words > 120 && !doc.tex ? ` · ${Math.max(1, Math.round(words / 230))} min read` : ''}
+      </span>
+      <span role="status" title={disk.path}>{notice || disk.name || (doc.saved && !files.home ? 'Local draft' : '')}</span>
+      {!doc.tex && <Spelling editor={editor} enabled={doc.spell !== false} edit={edit} notice={setNotice} />}
+    </footer>
+  );
   return (
     <>
       <Sidebar files={files} openDisk={openDisk} newChild={newChild} docs={docs} visible={sidebar} toggle={toggle} select={open}
         create={(tex) => open(tex ? texDraft() : draft())} importFile={() => file.current.click()}
         remove={remove} removeMany={removeMany} theme={appearance.mode} setTheme={appearance.choose} />
-      <main className={'writer' + (doc.wide ? ' wide' : '') + (doc.nowrap ? ' no-wrap' : '') + (doc.small ? ' small-type' : '')}
-        data-font={doc.font || 'Default'}>
-      <header>
-        {!sidebar && (
-          <button aria-label="Open sidebar" title="Open sidebar" onClick={toggle}><PanelLeft /></button>
-        )}
-        <button className="save" onClick={() => edit({})} aria-label="Save draft"
-          title={disk.path || 'Save locally (Ctrl+S)'} aria-busy={busy}>
-          {unsaved ? <Save /> : busy ? <LoaderCircle className="spin" /> : <Check />}
-          <span aria-live="polite">{disk.error ? 'Retry' : unsaved ? 'Save' : busy ? 'Saving…' : 'Saved'}</span>
-        </button>
-        <input hidden ref={file} type="file" accept=".txt,.md,.markdown,.tex,.ltx,.latex" onChange={loadFile} />
-        <div className="spacer" />
-        {appearance.button}
-        {dropdown(
-          'Examples',
-          BookOpen,
-          Object.entries(examples).map(([label, sample], i) => {
-            const Icon = icons[i];
-            return (
-              <button key={label} onClick={() => open(draft(sample.title, sample.text))}>
-                <Icon />
-                {label}
-              </button>
-            );
-          }),
-        )}
-        {dropdown(
-          'Export',
-          Download,
+      <main className={mainClass} data-font={doc.font || 'Default'}>
+        {doc.tex ? (
+          <TeXWorkspace text={text} showPreview={preview} assets={texAssets.assets} assetsLoaded={texAssets.loaded} title={doc.title}>
+            {headerBar}
+            {alerts}
+            
+            {crumb}
+            <section className="paper tex">
+              {titleField}
+              {subpages}
+              {texBody}
+            </section>
+            
+          </TeXWorkspace>
+        ) : (
           <>
-            <button
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(text);
-                  setNotice('Text copied');
-                } catch {
-                  setNotice('Can’t access clipboard');
-                }
-              }}
-            >
-              <Copy />
-              Copy text
-            </button>
-            {formats.tex && <button onClick={() => download('tex', doc.tex ? text : latexDocument(editor.getJSON()))}>
-              <FileText />
-              {doc.tex ? 'TeX source' : 'LaTeX document'}
-            </button>}
-            {formats.md && <button onClick={() => download('md', editor.getMarkdown())}>
-              <FileText />
-              Markdown
-            </button>}
-            {formats.word && <button onClick={() => downloadAs('doc', 'application/msword', wordHtml())}>
-              <FileText />
-              Word
-            </button>}
-            {formats.html && <button onClick={() => downloadAs('html', 'text/html', wordHtml(true))}>
-              <FileText />
-              HTML
-            </button>}
-            <button onClick={() => download('txt', text)}>
-              <FileText />
-              Plain text
-            </button>
-            <button onClick={() => window.print()}>
-              <Printer />
-              Print or save PDF
-            </button>
-            <a href="/SlopSans.ttf" download>
-              <Download />
-              Download font
-            </a>
-          </>,
+            {headerBar}
+            {alerts}
+            {tools}
+            <Commands editor={editor} doc={doc} docs={docs} edit={edit} addLink={addLink}
+              newChild={() => newChild(doc, true)} notice={setNotice} />
+            {crumb}
+            <section className="paper">
+              {titleField}
+              {subpages}
+              {editorBody}
+            </section>
+            <Signal text={prose} words={words} />
+            {footerBar}
+          </>
         )}
-      </header>
-      {(disk.error || files.warning || error) && <div className="save-error" role="alert">
-        {disk.error || files.warning || error}
-        {disk.error && <button onClick={() => {
-          if (!files.home) return files.show();
-          const next = { ...doc, id:crypto.randomUUID(), saved:undefined, autoTitle:false, title:(doc.title || 'Untitled') + ' (copy)' };
-          files.forget(doc.id);
-          open(next);
-        }}>Save a copy</button>}
-      </div>}
-      <Toolbar editor={editor} tex={doc.tex}>
-        {doc.tex && process.env.NEXT_PUBLIC_BUSY_TEX === '1' && (
-          <Compile text={text} download={download} />
-        )}
-        {doc.tex ? <MathButton preview={preview} setPreview={setPreview} /> : <EquationTools editor={editor} />}
-      </Toolbar>
-      {!doc.tex && <Commands editor={editor} doc={doc} docs={docs} edit={edit} addLink={addLink}
-        newChild={() => newChild(doc, true)} notice={setNotice} />}
-      {(ancestors.length > 0 || doc.breadcrumb) && <nav className="breadcrumb" aria-label="Parent pages">
-        {ancestors.map((d) => <button key={d.id} onClick={() => open(d)}>{label(d)}</button>)}
-        <span>{label(doc)}</span>
-      </nav>}
-      <section className={doc.tex ? 'paper tex' : 'paper'}>
-        <input
-          aria-label="Document title"
-          placeholder="Untitled"
-          value={doc.title}
-          title={doc.autoTitle ? 'From the first line. Type to rename.' : 'Clear the title to use the first line.'}
-          onFocus={(e) => { if (doc.autoTitle) e.target.select(); }}
-          onChange={(e) => edit({ title: e.target.value, autoTitle: false })}
-          onBlur={() => {
-            if (!doc.title.trim() && !doc.autoTitle) edit({ title: withAutoTitle(doc).title, autoTitle: true });
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') editor.commands.focus('start');
-          }}
-        />
-        {children.map((child) => (
-          <button key={child.id} className="page-link" onClick={() => open(child)}>{label(child)}</button>
-        ))}
-        <EditorContent
-          editor={editor}
-          className={'body' + (show ? '' : ' plain') + (editor.isEmpty ? ' empty' : '')}
-        />
-      </section>
-      {preview && <MathPreview text={text} close={() => setPreview(false)} />}
-      {!doc.tex && <Signal text={prose} words={words} />}
-      <footer>
-        <span className="count" title={text.length + ' characters'}>
-          {words.toLocaleString('en-US')} {words === 1 ? 'word' : 'words'}
-        </span>
-        <span role="status" title={disk.path}>{notice || disk.name || (doc.saved && !files.home ? 'Local draft' : '')}</span>
-        {!doc.tex && <Spelling editor={editor} enabled={doc.spell !== false} edit={edit} notice={setNotice} />}
-      </footer>
-      <small>
-        Trained with <a href="https://huggingface.co/ecogpt/dualdet-v3-9b">DualDet</a> by{' '}
-        <a href="https://ecogpt.com">EcoGPT</a> <a href="/film/">Film</a> {' '}
-        <a href="/benchmarks/">Benchmarks</a>
-      </small>
       </main>
     </>
   );
