@@ -295,7 +295,8 @@ html, body, .workspace, .paper, .library, .files, .commands, .commands .results,
 @keyframes card-in {from {opacity:0;transform:translateY(8px) scale(.965)}}
 :is(.select-menu,.tex-files-pop,.tex-pop,.tex-menu,.tex-problems-pop) {animation:surface-in 150ms var(--ease)}
 .workspace :is(.select-menu,.context-menu,.spelling-menu,.popup) {box-shadow:0 1px 2px #1415260f,0 12px 36px #1415262e}
-.workspace :focus-visible {outline:2px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:2px}
+.workspace :focus-visible:not(.ProseMirror):not(.cm-content) {outline:2px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:2px}
+.workspace .ProseMirror:focus-visible, .workspace .cm-content:focus-visible, .workspace .cm-editor.cm-focused {outline:none}
 html {scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce) {.problem-card,.problem-pop,.new-choices {animation:none}}
 
