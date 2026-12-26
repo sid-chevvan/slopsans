@@ -556,6 +556,8 @@ export function computeProblems(text, { files = [], bibFiles = [], docId = '' } 
     if (OPTIONAL.has(name)) { k = skipWs(m, k); while (m[k] === '[') { const cl = m.indexOf(']', k); if (cl < 0) break; k = cl + 1; } }
     for (let n = 0; n < need; n++) {
       k = skipWs(m, k);
+      // \newtheorem{env}[shared counter]{Title} puts its optional argument between the braces.
+      if (name === 'newtheorem') while (m[k] === '[') { const cl = m.indexOf(']', k); if (cl < 0) break; k = skipWs(m, cl + 1); }
       if (m[k] === '{') { const g = group(m, k); if (!g) { add(at, end, 'error', `\\${name}: the { after it is never closed`); return; } k = g[1]; continue; }
       if (SINGLE.has(name) && inMath() && /[A-Za-z0-9\\]/.test(m[k] || '')) { k += m[k] === '\\' ? /^\\(?:[A-Za-z]+|.)/.exec(m.slice(k))[0].length : 1; continue; }
       add(at, end, 'error', `\\${name} needs ${need === 1 ? 'an argument' : need + ' arguments'} in braces: \\${name}${'{…}'.repeat(need)}`);

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.0.4
+
+### Writing
+- Autofill: pause after a few words and a grey suggestion appears at the caret. Press Tab to accept, keep typing to ignore, or press Esc to dismiss. Suggestions learn from drafts already on your device and from the examples, and skip phrases on the Slop Sans cliché list.
+- A human proofreader: the footer lightbulb shows a count, and F8 opens a plain-language card. Fix subject–verb agreement, a/an, then/than, contractions, repeated words, spacing, wordy phrases and AI clichés. Choose a replacement, Ignore, Next issue or Fix all grammar.
+- New command-palette actions: Turn autofill on or off, Review plain language (F8), Fix all grammar and Plain-language check.
+- The guide is in `docs/WRITING.md`, with the rule and model notes for contributors.
+
+### LaTeX editor
+- The equation editor has a one-tap symbol palette: fractions, roots, powers, products, integrals, Greek letters, relations, sets and more. Symbols insert at the caret and park the cursor inside the first pair of braces.
+- Empty LaTeX drafts show starter cards for Article, Math homework, AMS paper, Thesis and Slides, plus a math scratchpad and Paste LaTeX.
+- Imported text and the math examples turn `$…$`, `$$…$$`, `\(…\)` and `\[…\]` into real equations.
+- New examples: Linear algebra notes and a complete amsart theorem paper with a proof.
+- The source Templates menu and the empty-state starter cards share the same templates.
+- The linter understands the optional shared-counter argument in `\newtheorem{env}[counter]{Title}`.
+
+### App feel
+- Fluid page and preview entrances, softer hover lifts, smoother preview zoom and equation-symbol animations.
+- Starter cards animate in with a small stagger and respond on hover.
+- The editor text area no longer draws a focus ring.
+- Tooltips close when their control is removed or when the pointer moves between controls.
+
+### Releases
+- Downloads include the static web app (`SlopSans-web-*.zip`), the Windows portable build (`SlopSans-windows-*.zip`) and the installer (`SlopSans-Setup-*.exe`).
+
 ## 0.0.3
 
 ### Writing

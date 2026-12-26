@@ -668,3 +668,43 @@ html[data-theme='dark'] .tk-cmd { color: #ff8589; } html[data-theme='dark'] .tk-
 .tex-ref-new summary {cursor:pointer;font-size:13px;font-weight:600;padding:4px 2px}
 .tex-ref-form {display:grid;gap:6px;margin-top:6px}
 .tex-ref-form > button {height:36px;border:0;border-radius:10px;background:var(--ink);color:var(--page);font:600 13px system-ui;cursor:pointer;min-height:0;justify-content:center}
+
+/* Empty LaTeX drafts: a friendly starter instead of a blank preview. */
+.tex-start { display: grid; place-items: start center; padding: 26px 22px 44px; overflow: auto; scrollbar-width: thin; }
+.tex-start-inner { width: min(560px, 100%); }
+.tex-start h2 { margin: 2px 0 6px; font: 650 21px/1.28 system-ui, sans-serif; letter-spacing: -.025em; color: var(--ink); }
+.tex-start-inner > p { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.tex-start-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tex-start-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px;
+  background: var(--page); color: var(--ink); text-align: left; cursor: pointer;
+  transition: transform 200ms var(--ease), border-color 160ms, background-color 160ms, box-shadow 200ms;
+  animation: start-card-in 320ms var(--ease) backwards;
+}
+.tex-start-card svg { width: 18px; height: 18px; margin-bottom: 5px; color: var(--accent); transition: transform 220ms var(--ease); }
+.tex-start-card b { font-size: 13.5px; font-weight: 620; }
+.tex-start-card small { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+.tex-start-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  background: color-mix(in srgb, var(--accent) 5%, var(--page));
+  box-shadow: 0 10px 24px #1415261c;
+}
+.tex-start-card:hover svg { transform: scale(1.12) rotate(-4deg); }
+.tex-start-card:active { transform: translateY(0) scale(.985); transition-duration: 90ms; }
+.tex-start-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.tex-start-actions button {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--page);
+  color: var(--ink); font: 550 13px system-ui, sans-serif; cursor: pointer;
+  transition: background-color 150ms, border-color 150ms, transform 120ms;
+}
+.tex-start-actions button:hover { background: var(--hover); border-color: var(--accent); }
+.tex-start-actions button:active { transform: scale(.97); }
+.tex-start-actions svg { width: 15px; height: 15px; color: var(--accent); }
+.tex-start-actions .tex-start-math { background: color-mix(in srgb, var(--accent) 14%, var(--page)); }
+.tex-start-tip { margin: 16px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.tex-start-tip code { font: 12px Consolas, ui-monospace, monospace; background: var(--hover); padding: 1px 5px; border-radius: 5px; color: var(--ink); }
+@keyframes start-card-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (max-width: 620px) { .tex-start-grid { grid-template-columns: 1fr; } .tex-start { padding: 18px 16px 32px; } }

@@ -373,3 +373,32 @@ html {scroll-behavior:smooth}
 .assistant-disconnect {align-self:center;font-size:12px;padding:4px 10px;min-height:0}
 .assistant-dots {width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin 800ms linear infinite}
 @keyframes spin {to {transform:rotate(1turn)}}
+
+/* Fluid page and preview transitions. The Writer remounts per draft, so these replay on open. */
+.workspace .writer { animation: page-enter 280ms cubic-bezier(.22,.78,.28,1) backwards; }
+@keyframes page-enter { from { opacity: 0; transform: translateY(7px); } }
+.workspace .tex-viewer-body { animation: viewer-enter 260ms cubic-bezier(.22,.78,.28,1) backwards; }
+@keyframes viewer-enter { from { opacity: 0; transform: translateY(5px) scale(.996); } }
+.workspace .tex-math { transition: font-size 170ms var(--ease); }
+.workspace .tex-pdf { transition: transform 170ms var(--ease); }
+.workspace .tex-page { transition: box-shadow 200ms var(--ease); }
+.workspace .tex-page:hover { box-shadow: 0 6px 28px rgba(0,0,0,.22); }
+/* Softer hover lift on sidebar rows and chrome chips. */
+.workspace .library .page-row { transition: background-color 150ms, transform 160ms var(--ease), box-shadow 160ms; }
+.workspace .writing-chip button { transition: transform 160ms var(--ease), border-color 150ms, color 150ms; }
+.workspace .writing-chip button:hover { transform: translateY(-1px); }
+.workspace .writing-chip button:active { transform: translateY(0) scale(.98); }
+
+/* Equation editor: one-tap symbols so nobody has to remember the command names. */
+.workspace .formula .formula-symbols {
+  display: flex; flex-wrap: wrap; gap: 1px; max-height: 86px; overflow-y: auto; scrollbar-width: thin;
+  margin-top: 2px; padding: 5px 2px 0; border-top: 1px solid var(--line);
+}
+.workspace .formula .formula-symbols button {
+  min-height: 28px; min-width: 30px; padding: 0 6px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--ink); display: inline-flex; align-items: center; justify-content: center;
+  transition: background-color 130ms, transform 120ms var(--ease);
+}
+.workspace .formula .formula-symbols button:hover { background: var(--hover); }
+.workspace .formula .formula-symbols button:active { transform: scale(.9); }
+.workspace .formula .formula-symbols .katex { font-size: 14px; pointer-events: none; }

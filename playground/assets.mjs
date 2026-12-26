@@ -1,6 +1,14 @@
-import { copyFile, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 await mkdir('public', { recursive: true });
+const phrases = new Set();
+for (const name of ['mined.txt', 'cues.txt', 'phrases.txt']) {
+  for (const line of (await readFile('../source/' + name, 'utf8')).split('\n')) {
+    const text = line.trim();
+    if (text) phrases.add(text);
+  }
+}
+await writeFile('public/slop-model.json', JSON.stringify({ phrases: [...phrases] }));
 for (const file of [
   'SlopSans.woff2',
   'SlopSans.ttf',

@@ -1,16 +1,17 @@
-> **This is a fork** of [context-dot-dev/slopsans](https://github.com/context-dot-dev/slopsans) with a Notion-style editor, a Windows desktop app,
-> spelling help, LaTeX support and an MCP server so AI agents can edit your drafts. See [NOTICE.md](NOTICE.md) for licensing.
-> Changes here are under the [MPL-2.0](LICENSE). Download `SlopSans-Setup-*.exe` (installer) or the `SlopSans-windows-*.zip` (portable) from the [Releases](../../releases) page. Windows may show an unknown-publisher warning because the app isn't code-signed yet. To release, change `version` in `playground/package.json` on `main`.
+> **This is a fork** of [context-dot-dev/slopsans](https://github.com/context-dot-dev/slopsans) with a Notion-style editor, local autofill, a grammar and plain-language proofreader, LaTeX, a Windows desktop app and an MCP server so AI agents can edit your drafts. See [NOTICE.md](NOTICE.md) for licensing.
+> Changes here are under the [MPL-2.0](LICENSE). Download `SlopSans-Setup-*.exe` (installer) or the `SlopSans-windows-*.zip` (portable) from the [Releases](../../releases) page. Windows may show an unknown-publisher warning because the app isn't code-signed yet. To cut a release, add a `## <version>` section to `CHANGELOG.md`, bump `version` in `playground/package.json`, and push to `main`. The release workflow builds the web zip, Windows portable zip and installer.
 
 # [![Slop Sans by Context.dev — a pen draws a red squiggle across an open book](docs/assets/slop-sans.png)](https://slopsans.vercel.app/)
 
 <p align="center">
-  <strong>A font that underlines AI clichés as you type.</strong><br>
-  Paste a draft, spot the stock phrases, and decide what sounds like you.
+  <strong>A local-first writing editor for people who care how their words sound.</strong><br>
+  Autofill, grammar and plain-language review, LaTeX, and the Slop Sans font that underlines AI clichés.
 </p>
 
 <p align="center">
   <a href="https://slopsans.vercel.app/"><strong>Open editor</strong></a> ·
+  <a href="docs/WRITING.md">Writing guide</a> ·
+  <a href="playground/TEX.md">LaTeX guide</a> ·
   <a href="https://slopsans.vercel.app/film/">Watch Spare Key (1:14)</a> ·
   <a href="#install">Install</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
@@ -27,11 +28,54 @@
 
 Type **Let that sink in**. Now add **to the sand** directly after the last letter. The underline disappears as soon as “in” becomes “into.”
 
-The font does this with OpenType contextual alternates. The editor saves drafts in this browser, counts words and checks the first 160 words of drafts of at least 45 words. Your text stays in the browser. Open **Examples** for five editable drafts, or use **Drafts** to import Markdown or plain text. **Export** downloads a copy or opens the print dialog for PDF. The [offline editor](dist/index.html) also has optional passage scorers distilled from [DualDet-v3-9B](https://huggingface.co/ecogpt/dualdet-v3-9b) by [EcoGPT](https://ecogpt.com).
+The font does this with OpenType contextual alternates. The editor saves drafts in this browser, counts words and checks the first 160 words of drafts of at least 45 words. Your text stays in the browser. Open **Examples** for seven editable drafts, including a theorem paper and math notes, or use **Drafts** to import Markdown, plain text or LaTeX. **Export** downloads a copy or opens the print dialog for PDF. The [offline editor](dist/index.html) also has optional passage scorers distilled from [DualDet-v3-9B](https://huggingface.co/ecogpt/dualdet-v3-9b) by [EcoGPT](https://ecogpt.com).
+
+## What this fork adds
+
+Slop Sans is a writing app for essays, papers and problem sets. It runs in the browser or as a Windows desktop app, and the editor stores drafts on your device.
+
+### Autofill
+
+Pause after a few words and grey ghost text appears at the caret. Press `Tab` to accept it, keep typing to ignore it, or press `Esc` to dismiss it. Suggestions learn from drafts already on your device and from the built-in examples, and candidates on the Slop Sans cliché list are skipped. Turn autofill off with **Turn off autofill** in the command palette.
+
+### Grammar and plain language
+
+The lightbulb in the footer shows how many writing issues the open draft contains. Press `F8` or click the lightbulb to open a plain-language review card. It explains the issue and offers a replacement, **Ignore**, **Next issue** and **Fix all grammar**. The checker covers subject–verb agreement, `a` / `an`, `then` / `than`, contractions, repeated words, spacing, wordy phrases and AI clichés. Spelling stays separate on `F7`.
+
+The full guide is in [docs/WRITING.md](docs/WRITING.md).
+
+### LaTeX
+
+In a normal draft, write `$x^2$` inline or `$$…$$` for a display equation. Click an equation to edit it, or use the equation editor's one-tap palette for fractions, roots, powers, integrals, Greek letters, relations and sets. New LaTeX drafts start from Article, Math homework, AMS paper, Thesis or Slides templates, with a math scratchpad and **Paste LaTeX** close by. The LaTeX workspace has a draggable source/preview split, local PDF compilation, references, project files and TeX export. See [playground/TEX.md](playground/TEX.md).
+
+### Long writing sessions
+
+Focus view, typewriter scrolling, block selection, version history, a word goal and a writing timer. Import Markdown, text, `.tex` and `.bib` project files; export Markdown, Word, HTML, TeX source, a LaTeX project zip, plain text or a PDF through print. Drafts can be grouped and pinned, and the command palette reaches every action.
+
+The Windows app adds a local MCP server so Claude Code, Codex, ChatGPT and other MCP clients can read and edit drafts. It is opt-in, listens only on `127.0.0.1`, and requires the private token shown in the **AI agents** dialog.
+
+### Keyboard shortcuts
+
+| Action | Shortcut |
+| --- | --- |
+| Accept autofill | `Tab` when the grey suggestion is visible |
+| Dismiss autofill or the review card | `Esc` |
+| Review grammar and plain language | `F8` |
+| Review spelling | `F7` |
+| Command palette | `/` at the start of a line, or `Ctrl`/`Cmd` + `/` |
+| Save | `Ctrl`/`Cmd` + `S` |
+| Open a file (desktop app) | `Ctrl`/`Cmd` + `O` |
+| Insert a link | `Ctrl`/`Cmd` + `K` |
+| Undo / redo | `Ctrl`/`Cmd` + `Z` / `Shift` + `Ctrl`/`Cmd` + `Z` |
+
 
 ## Install
 
-**On your computer**, download [SlopSans.ttf](https://slopsans.vercel.app/SlopSans.ttf), open it, and choose **Install**. Select a draft in an editor that supports contextual alternates and switch its font to Slop Sans. Switch back to your usual typeface when you're done.
+**Windows app**: download `SlopSans-Setup-*.exe` for the installer or `SlopSans-windows-*.zip` for the portable build from the [Releases](../../releases) page. The app keeps drafts on your computer and includes the local MCP server. Windows may show an unknown-publisher warning because the app is not code-signed yet.
+
+**In the browser**: open the [editor](https://slopsans.vercel.app/) or run it locally (below). Drafts are stored in this browser.
+
+**The font by itself**: download [SlopSans.ttf](https://slopsans.vercel.app/SlopSans.ttf), open it, and choose **Install**. Select a draft in an editor that supports contextual alternates and switch its font to Slop Sans. Switch back to your usual typeface when you're done.
 
 **On the web**, put [SlopSans.woff2](dist/SlopSans.woff2) beside your stylesheet.
 
@@ -61,9 +105,11 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The app copies the font, film, captions and benchmark report at startup. Run `npm run build` for a static site in `playground/out/`.
+Open [localhost:3000](http://localhost:3000). The app copies the font, film, captions and benchmark report at startup. Run `npm run build` for a static site in `playground/out/`. Run `npm test` for the writing rules and autofill tests.
 
 For the full offline editor, open `dist/index.html` in Chrome after cloning the repository. Choose **Tech** to try a longer sample. The optional MiniLM model loads only when selected.
+
+The release workflow in `.github/workflows/release.yml` builds the static web app, the Windows portable zip and the installer. It runs when `playground/package.json` changes on `main`, and uses the matching `CHANGELOG.md` section for the release notes.
 
 ## Benchmarks
 

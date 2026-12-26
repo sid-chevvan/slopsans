@@ -11,7 +11,7 @@ import {
   AlignJustify, IndentIncrease, IndentDecrease, ListTree, Smile, Palette, CaseSensitive,
   Maximize2, GripVertical, Plus, Search, Copy, Trash2, MoveUp, MoveDown, Rows3,
   ArrowLeft, ArrowRight, ArrowDown, ArrowUp, WrapText,
-  PanelTop, PanelLeft, TableCellsMerge, TableCellsSplit, TextCursorInput, SpellCheck,
+  PanelTop, PanelLeft, TableCellsMerge, TableCellsSplit, TextCursorInput, SpellCheck, NotebookPen,
   PaintBucket, ChevronsUpDown, Link2Off, BetweenHorizontalStart, Target, Timer, History, Bot,
 } from './Icons';
 import { tool } from './Writing';
@@ -96,6 +96,7 @@ function setColor(editor, name, background, whole) {
 }
 
 function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice, go }, picker) {
+  const autofill = (() => { try { return localStorage.getItem('slop.autofill') !== '0'; } catch { return true; } })();
   const items = [];
   const add = (group, name, icon, run, keys = '', hint = '', swatch = '') =>
     items.push({ group, name, icon, run, keys, hint, swatch });
@@ -197,6 +198,14 @@ function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice, go
     () => edit({lines: doc.lines === 'compact' ? 'relaxed' : doc.lines === 'relaxed' ? '' : 'compact'}), 'line height spacing leading');
   add('Page layout', 'Breadcrumb', BetweenHorizontalStart, () => edit({breadcrumb:!doc.breadcrumb}), 'page path', doc.breadcrumb?'On':'');
   add('Editing', 'Fix all typos', SpellCheck, () => e.view.dom.dispatchEvent(new CustomEvent('fix-typos')), 'typos spelling autocorrect fix all');
+  add('Editing', autofill ? 'Turn off autofill' : 'Turn on autofill', NotebookPen, () => {
+    let on = true;
+    try { on = localStorage.getItem('slop.autofill') === '0'; localStorage.setItem('slop.autofill', on ? '1' : '0'); } catch {}
+    document.dispatchEvent(new CustomEvent('slop-autofill', { detail: on }));
+    notice(on ? 'Autofill on. Pause and press Tab to accept.' : 'Autofill off');
+  }, 'autocomplete completion ghost text tab suggest inline', autofill ? 'On' : 'Off');
+  add('Editing', 'Review plain language (F8)', Lightbulb, () => document.dispatchEvent(new CustomEvent('review-writing')), 'grammar style proofread human plain english review cliche');
+  add('Editing', 'Fix all grammar', Lightbulb, () => document.dispatchEvent(new CustomEvent('fix-writing')), 'grammar proofread fix all');
   add('Page layout', 'Show corrected spelling (Geist Auto)', CaseSensitive, () => {
     const w = document.querySelector('.workspace');
     const on = !w.hasAttribute('data-autofont');
@@ -204,6 +213,7 @@ function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice, go
     try { localStorage.setItem('slop.autofont', on ? '1' : '0'); } catch {}
   }, 'geist auto font typos display visual', document.querySelector('.workspace')?.hasAttribute('data-autofont') ? 'On' : 'Off');
   add('Page layout', 'Spell check', SpellCheck, () => edit({spell:doc.spell === false}), 'spellcheck',doc.spell !== false?'On':'Off');
+  add('Page layout', 'Plain-language check', Lightbulb, () => edit({proof:doc.proof === false}), 'grammar style proofread human plain english cliche', doc.proof !== false?'On':'Off');
   for (const [name, icon, action, hint] of [
     ['Duplicate', Copy,'duplicate','Ctrl+D'], ['Move up',MoveUp,'up'], ['Move down',MoveDown,'down'],
     ['Insert above',ArrowUp,'above'], ['Insert below',ArrowDown,'below'], ['Delete block',Trash2,'delete'],

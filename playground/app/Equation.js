@@ -5,6 +5,22 @@ import { Sigma, CornerDownLeft } from './Icons';
 import katex from 'katex';
 
 const options = { trust: false, maxExpand: 500, maxSize: 20, strict: 'ignore' };
+const quickMath = [
+  ['\\frac{a}{b}', '\\frac{}{}'], ['\\sqrt{x}', '\\sqrt{}'], ['x^{2}', '^{}'], ['x_{i}', '_{}'],
+  ['\\int', '\\int'], ['\\sum', '\\sum'], ['\\prod', '\\prod'], ['\\lim', '\\lim'],
+  ['\\infty', '\\infty'], ['\\partial', '\\partial'], ['\\nabla', '\\nabla'], ['\\cdot', '\\cdot'],
+  ['\\alpha', '\\alpha'], ['\\beta', '\\beta'], ['\\theta', '\\theta'], ['\\lambda', '\\lambda'],
+  ['\\mu', '\\mu'], ['\\pi', '\\pi'], ['\\sigma', '\\sigma'], ['\\phi', '\\phi'], ['\\omega', '\\omega'],
+  ['\\leq', '\\leq'], ['\\geq', '\\geq'], ['\\neq', '\\neq'], ['\\approx', '\\approx'],
+  ['\\in', '\\in'], ['\\subset', '\\subset'], ['\\to', '\\to'], ['\\mapsto', '\\mapsto'],
+  ['\\Rightarrow', '\\Rightarrow'], ['\\cdots', '\\cdots'],
+  ['\\mathbb{R}', '\\mathbb{R}'], ['\\mathbb{N}', '\\mathbb{N}'], ['\\mathcal{L}', '\\mathcal{L}'],
+];
+const glyphs = new Map();
+function mathGlyph(code) {
+  if (!glyphs.has(code)) glyphs.set(code, katex.renderToString(code, { ...options, throwOnError: false, output: 'html' }));
+  return glyphs.get(code);
+}
 const pattern = /(?<![\\$])(?:\$\$(?!\$)([^$\n]+?)\$\$|\$(?![\s$])([^$\n]*?[^\s$])\$|\\\((.+?)\\\)|\\\[(.+?)\\\])/;
 const latexOf = (match) => (match[1] || match[2] || match[3] || match[4]).trim();
 const attributes = (match) => ({
@@ -117,6 +133,7 @@ function highlight(code) {
 
 function EquationEditor({ editor, initial, close }) {
   const dialog = useRef(null);
+  const area = useRef(null);
   const [latex, setLatex] = useState(initial.latex);
   const [display, setDisplay] = useState(initial.display);
   const [error, setError] = useState(false);
@@ -148,6 +165,20 @@ function EquationEditor({ editor, initial, close }) {
     view.dispatch(state.tr.setNodeMarkup(initial.from, null, { latex: nextLatex, display: nextDisplay }));
     requestAnimationFrame(place);
   }
+  // Insert a symbol at the caret and park the cursor inside the first pair of braces.
+  function insert(code) {
+    const el = area.current;
+    const value = el ? el.value : latex;
+    const start = el ? el.selectionStart : value.length;
+    const end = el ? el.selectionEnd : value.length;
+    const next = value.slice(0, start) + code + value.slice(end);
+    const brace = code.indexOf('{}');
+    const caret = start + (brace >= 0 ? brace + 1 : code.length);
+    apply(next, display);
+    requestAnimationFrame(() => {
+      if (el) { el.focus(); el.setSelectionRange(caret, caret); }
+    });
+  }
   const done = () => close();
   return (
     <dialog className="formula" ref={dialog} aria-label="Equation" onCancel={(e) => { e.preventDefault(); done(); }}
@@ -156,7 +187,7 @@ function EquationEditor({ editor, initial, close }) {
         <div className="editor-card">
           <div className="code-wrap">
             <pre aria-hidden="true">{highlight(latex)}{'\n'}</pre>
-            <textarea aria-label="LaTeX equation" placeholder="Write a TeX equation, e.g. x^2" spellCheck={false}
+            <textarea ref={area} aria-label="LaTeX equation" placeholder="Write a TeX equation, e.g. x^2" spellCheck={false}
               value={latex} onChange={(e) => apply(e.target.value, display)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -167,6 +198,12 @@ function EquationEditor({ editor, initial, close }) {
           </div>
           <button className="done" onClick={done}>Done <CornerDownLeft /></button>
           {error && <p className="formula-error" role="alert">Check the expression, or use a TeX draft for unsupported commands.</p>}
+          <div className="formula-symbols" role="group" aria-label="Math symbols">
+            {quickMath.map(([show, code]) => (
+              <button key={code} type="button" title={code} aria-label={'Insert ' + code}
+                onClick={() => insert(code)} dangerouslySetInnerHTML={{ __html: mathGlyph(show) }} />
+            ))}
+          </div>
           <footer>
             <span className="seg" role="group" aria-label="Equation style">
               <button aria-pressed={!display} onClick={() => apply(latex, false)}>Inline</button>

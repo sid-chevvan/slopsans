@@ -60,7 +60,7 @@ function snippets() {
   ];
 }
 
-const templates = {
+export const templates = {
   Article: '\\documentclass[11pt,a4paper]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{amsmath,amssymb,amsthm}\n\\usepackage{graphicx}\n\\usepackage{booktabs}\n\\usepackage[margin=1in]{geometry}\n\\usepackage{hyperref}\n\n\\title{Title}\n\\author{Author}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\begin{abstract}\nAbstract.\n\\end{abstract}\n\n\\section{Introduction}\n\n\\end{document}\n',
   'Thesis (book)': '\\documentclass[12pt,a4paper,oneside]{book}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{amsmath,amssymb,amsthm}\n\\usepackage{graphicx,booktabs}\n\\usepackage[margin=1.25in]{geometry}\n\\usepackage{setspace}\n\\usepackage{hyperref}\n\\onehalfspacing\n\n\\title{Thesis Title}\n\\author{Your Name}\n\\date{\\today}\n\n\\begin{document}\n\\frontmatter\n\\maketitle\n\\tableofcontents\n\\mainmatter\n\\chapter{Introduction}\n\n\\appendix\n\\chapter{Appendix}\n\\backmatter\n\\end{document}\n',
   'Beamer slides': '\\documentclass{beamer}\n\\usetheme{Madrid}\n\\usepackage{amsmath,amssymb}\n\\title{Title}\n\\author{Author}\n\\institute{Institute}\n\\date{\\today}\n\n\\begin{document}\n\\begin{frame}\n\t\\titlepage\n\\end{frame}\n\\begin{frame}{Outline}\n\t\\tableofcontents\n\\end{frame}\n\\section{Intro}\n\\begin{frame}{Motivation}\n\t\\begin{itemize}\n\t\t\\item Point\n\t\\end{itemize}\n\\end{frame}\n\\end{document}\n',
@@ -557,6 +557,15 @@ export function TeXEditor({ editor, assets = [], name = '', extra = null, addFil
       undo: () => { undo(view.current); view.current.focus(); },
       redo: () => { redo(view.current); view.current.focus(); },
       find: () => { openSearchPanel(view.current); },
+      // Replace the source with a starter template. Used by the Templates menu and the empty-state card.
+      applyTemplate: async (source) => {
+        const v = view.current;
+        if (!v) return false;
+        if (v.state.doc.length && !await askConfirm({ title: 'Replace the document?', message: 'The whole document will be replaced with this template.', confirmLabel: 'Replace' })) return false;
+        v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: source }, selection: { anchor: 0 } });
+        v.focus();
+        return true;
+      },
       // Jump to the source behind a piece of preview text.
       reveal: (snippet) => {
         const v = view.current;
@@ -613,12 +622,7 @@ export function TeXEditor({ editor, assets = [], name = '', extra = null, addFil
   }
 
   async function useTemplate(source) {
-    const v = view.current;
-    if (!v) return;
-    if (v.state.doc.length && !await askConfirm({ title: 'Replace the document?', message: 'The whole document will be replaced with this template.', confirmLabel: 'Replace' })) return;
-    v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: source }, selection: { anchor: 0 } });
-    v.focus();
-    setPanel(null);
+    if (await window.slopTeX?.applyTemplate?.(source) !== false) setPanel(null);
   }
 
   const diagnostics = useMemo(() => {

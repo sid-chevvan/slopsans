@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileDown, FileText, FileUp, LoaderCircle, Minus, Plus, Sigma, X } from './Icons';
 import { formatAssetSize } from './tex-assets';
 import { looksLikeText, renderLatex } from './TeXRender';
-import { bibKeysFrom } from './TeXCode';
+import { bibKeysFrom, templates } from './TeXCode';
 import { SearchExtension } from './Toolbar';
 import Select from './Select';
 import 'katex/dist/katex.min.css';
@@ -540,8 +540,54 @@ export function TeXWorkspace({ text, showPreview, assets = [], assetsLoaded = tr
   );
 }
 
+const starters = [
+  { name: 'Article', note: 'Title, abstract, sections', source: templates.Article },
+  { name: 'Math homework', note: 'Problem set with proofs', source: templates['Math homework'] },
+  { name: 'AMS paper', note: 'amsart with theorem styles', source: templates['AMS paper (amsart)'] },
+  { name: 'Thesis', note: 'Book class, chapters, contents', source: templates['Thesis (book)'] },
+  { name: 'Slides', note: 'Beamer presentation', source: templates['Beamer slides'] },
+];
+const mathScratch = '$$\n\\int_0^1 x^2 \\, \\mathrm{d}x = \\frac{1}{3}\n$$\n\nEuler: $e^{i\\pi} + 1 = 0$.\n';
+
+function TexStart() {
+  async function paste() {
+    try {
+      const text = (await navigator.clipboard.readText() || '').trim();
+      if (text) await window.slopTeX?.applyTemplate?.(text);
+    } catch {
+      // Clipboard access can be denied; the starter cards still work.
+    }
+  }
+  return (
+    <div className="tex-viewer-body tex-start">
+      <div className="tex-start-inner">
+        <h2>Start writing LaTeX</h2>
+        <p>Pick a starter or paste a document. It renders instantly on this device and never leaves your browser.</p>
+        <div className="tex-start-grid">
+          {starters.map((starter, i) => (
+            <button key={starter.name} type="button" className="tex-start-card" style={{ animationDelay: i * 40 + 'ms' }}
+              onClick={() => window.slopTeX?.applyTemplate?.(starter.source)}>
+              <FileText />
+              <b>{starter.name}</b>
+              <small>{starter.note}</small>
+            </button>
+          ))}
+        </div>
+        <div className="tex-start-actions">
+          <button type="button" className="tex-start-math" onClick={() => window.slopTeX?.applyTemplate?.(mathScratch)}>
+            <Sigma /> Math scratchpad
+          </button>
+          <button type="button" onClick={paste}>Paste LaTeX</button>
+        </div>
+        <p className="tex-start-tip">Type <code>$x^2$</code> for inline math or <code>\[ … \]</code> for a display equation.</p>
+      </div>
+    </div>
+  );
+}
+
 export function TeXViewer({ text, assets = [], assetsLoaded = true, title = '' }) {
   const documentMode = isTexDocument(text);
+  const empty = !text.trim();
   const [language, setLanguage] = useState('tex');
   const [engine, setEngine] = useState('pdfLaTeX');
   const [zoom, setZoom] = useState(1);
@@ -827,6 +873,8 @@ export function TeXViewer({ text, assets = [], assetsLoaded = true, title = '' }
           )}
           <div ref={docMath} hidden aria-hidden="true" />
         </div>
+      ) : empty ? (
+        <TexStart key="start" />
       ) : (
         <div key="math-body" className="tex-viewer-body tex-math" ref={math}
           style={{ '--tex-zoom': zoom }} aria-label="Live math preview" />

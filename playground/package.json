@@ -1,10 +1,11 @@
 {
   "name": "slopsans-playground",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "scripts": {
     "dev": "node assets.mjs && next dev",
-    "build": "node assets.mjs && next build"
+    "build": "node assets.mjs && next build",
+    "test": "node --test test-writing.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

@@ -42,4 +42,61 @@ Your filters still fit. We shortened the label on the date picker.`,
     title: 'A change of meaning',
     text: 'Let that sink in.\n\nLet that sink into the sand.',
   },
+  'Linear algebra notes': {
+    title: 'Linear algebra notes',
+    text: `A matrix $A \\in \\mathbb{R}^{n \\times n}$ is invertible exactly when $\\det A \\neq 0$. The determinant is the signed volume scaling of the linear map, so its sign tells us whether orientation is preserved.
+
+For a diagonal matrix the eigenvalues sit on the diagonal:
+
+$$A = \\begin{pmatrix} \\lambda_1 & 0 \\\\ 0 & \\lambda_2 \\end{pmatrix}, \\qquad \\det A = \\lambda_1 \\lambda_2.$$
+
+The characteristic polynomial is $p(\\lambda) = \\det(\\lambda I - A)$. Its roots are the eigenvalues, counted with multiplicity. A matrix is diagonalisable when it has $n$ linearly independent eigenvectors, which always happens for symmetric real matrices by the spectral theorem.
+
+Quick check: for $A = \\begin{pmatrix} 2 & 1 \\\\ 1 & 2 \\end{pmatrix}$ the trace is $4$ and the determinant is $3$, so the eigenvalues are $1$ and $3$.`,
+  },
+  'Theorem proof': {
+    title: 'A short theorem',
+    tex: true,
+    text: `\\documentclass{amsart}
+\\usepackage{amsmath,amssymb,amsthm}
+\\newtheorem{theorem}{Theorem}[section]
+\\newtheorem{lemma}[theorem]{Lemma}
+\\theoremstyle{definition}
+\\newtheorem{definition}[theorem]{Definition}
+
+\\title{A short theorem with a proof}
+\\author{Your Name}
+\\date{\\today}
+
+\\begin{document}
+\\begin{abstract}
+An example paper that shows equations, a theorem, a proof and a reference.
+\\end{abstract}
+\\maketitle
+
+\\section{Introduction}
+
+This draft shows how Slop Sans renders a real LaTeX document in the page preview. Write on the left, read on the right.
+
+\\begin{definition}
+A sequence $(a_n)$ converges to $L$ if for every $\\varepsilon > 0$ there is an $N$ such that $|a_n - L| < \\varepsilon$ for all $n \\geq N$.
+\\end{definition}
+
+\\begin{theorem}\\label{thm:main}
+Every bounded monotone sequence of real numbers converges.
+\\end{theorem}
+
+\\begin{proof}
+Let $(a_n)$ be nondecreasing and bounded above by $M$. The set $S = \\{a_n : n \\in \\mathbb{N}\\}$ is nonempty and bounded, so it has a supremum $L = \\sup S$. For any $\\varepsilon > 0$ there is an $N$ with $a_N > L - \\varepsilon$. Since the sequence is nondecreasing, for all $n \\geq N$ we have
+\\[
+  L - \\varepsilon < a_N \\leq a_n \\leq L,
+\\]
+so $|a_n - L| < \\varepsilon$. Hence $a_n \\to L$.
+\\end{proof}
+
+By Theorem~\\ref{thm:main} the sequence $a_n = 1 - 1/n$ converges to $1$.
+
+\\end{document}
+`,
+  },
 };

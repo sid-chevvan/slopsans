@@ -11,6 +11,7 @@ import {
   Save,
   FileText,
   FileDown,
+  FileCode2,
   Copy,
   Download,
   Printer,
@@ -34,6 +35,7 @@ import Commands from './Commands';
 import './blocks.css';
 import './workspace.css';
 import './fluid.css';
+import './writing.css';
 import './tex.css';
 import Spelling from './Spelling';
 import { useTheme } from './Theme';
@@ -46,6 +48,8 @@ import { Effect, Focus, BlockSelect } from './Effects';
 import WritingTools from './Writing';
 import Assistant, { openAssistant } from './Acp';
 import Signal from './Signal';
+import Autofill from './Autofill';
+import Grammar from './Grammar';
 import { examples } from './examples';
 
 const extensions = [
@@ -121,6 +125,23 @@ function latexDocument(json) {
     (json.content || []).map(block).filter(Boolean).join('\n\n') + '\n\n\\end{document}\n';
 }
 
+// Split a plain paragraph into text and equation nodes so imported text and
+// examples turn $x^2$, $$…$$, \(…\) and \[…\] into real math.
+const inlineMath = /(?<![\\$])(?:\$\$(?!\$)([^$\n]+?)\$\$|\$(?![\s$])([^$\n]*?[^\s$])\$|\\\((.+?)\\\)|\\\[(.+?)\\\])/g;
+function richText(text) {
+  const nodes = [];
+  let last = 0, match;
+  inlineMath.lastIndex = 0;
+  while ((match = inlineMath.exec(text))) {
+    if (match.index > last) nodes.push({ type: 'text', text: text.slice(last, match.index) });
+    const latex = (match[1] ?? match[2] ?? match[3] ?? match[4] ?? '').trim();
+    if (latex) nodes.push({ type: 'equation', attrs: { latex, display: Boolean(match[4] || match[1]) } });
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) nodes.push({ type: 'text', text: text.slice(last) });
+  return nodes;
+}
+
 function draft(title = '', text = '') {
   return {
     id: crypto.randomUUID(),
@@ -129,7 +150,7 @@ function draft(title = '', text = '') {
       type: 'doc',
       content: text
         .split(/\n\n/)
-        .map((p) => ({ type: 'paragraph', content: p ? [{ type: 'text', text: p }] : [] })),
+        .map((p) => ({ type: 'paragraph', content: p ? richText(p) : [] })),
     },
   };
 }
@@ -688,9 +709,9 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
         'Examples',
         BookOpen,
         Object.entries(examples).map(([label, sample], i) => {
-          const Icon = icons[i];
+          const Icon = icons[i] || FileCode2;
           return (
-            <button key={label} onClick={() => open(draft(sample.title, sample.text))}>
+            <button key={label} onClick={() => open(sample.tex ? texDraft(sample.title, sample.text) : draft(sample.title, sample.text))}>
               <Icon />
               {label}
             </button>
@@ -814,6 +835,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
       </span>
       <span role="status" title={disk.path}>{notice || disk.name || (doc.saved && !files.home ? 'Local draft' : '')}</span>
       {!doc.tex && <Spelling editor={editor} enabled={doc.spell !== false} edit={edit} notice={setNotice} />}
+      {!doc.tex && editor && <Grammar editor={editor} enabled={doc.proof !== false} edit={edit} notice={setNotice} />}
     </footer>
   );
   return (
@@ -850,6 +872,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
               {subpages}
               {editorBody}
             </section>
+            {editor && <Autofill editor={editor} docs={docs} doc={doc} examples={examples} />}
             <Signal text={prose} words={words} />
             {footerBar}
           </>
